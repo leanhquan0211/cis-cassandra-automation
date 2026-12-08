@@ -1,11 +1,11 @@
-# Giới hạn tự động hóa — TV3 giữa kỳ
+# Giới hạn tự động hóa — TV3
 
 Người thực hiện: **Doan Van Tai**.
 
-Tự động thu thập role, membership, explicit permissions và thông tin bind đang
-chạy; so sánh với policy được duyệt; tính quyền qua role/tài nguyên cha; xuất
-JSON, HTML, PDF và đề xuất sửa. Kết luận giữa kỳ chỉ bao gồm **3.3, 3.5, 3.8** trong
-phạm vi lab và policy ghi trong evidence. Các mục vẫn mang nhãn CIS Manual.
+Module đối chiếu role, membership, quyền trực tiếp, địa chỉ bind và xác thực
+theo DC với policy đã duyệt. Kết quả của 3.3, 3.5, 3.6, 3.7 và 3.8 vẫn mang
+nhãn CIS Manual. Báo cáo đã lưu giữa kỳ chỉ bao gồm bằng chứng cho 3.3, 3.5
+và 3.8.
 
 Quyết định role/quyền có cần cho nghiệp vụ, ai được phép quản trị, mạng nào được
 chấp thuận và ngoại lệ nào hợp lệ cần người có trách nhiệm xác nhận. Trường
@@ -13,7 +13,7 @@ chấp thuận và ngoại lệ nào hợp lệ cần người có trách nhiệ
 Policy thiếu/hết hạn không biến thành PASS; lỗi thu thập không biến thành FAIL
 cấu hình hoặc PASS. Dữ liệu giả lập phải được ghi nhãn riêng.
 
-Collector giữa kỳ dùng superuser tạm của lab để chứng minh khả năng liệt kê đủ
+Collector dùng superuser tạm của lab để chứng minh khả năng liệt kê đủ
 role/permission. Hai lần đọc liên tiếp bằng nhau không phải snapshot nguyên tử
 toàn cluster; caches và thay đổi đồng thời có thể yêu cầu audit lại. Model tập
 trung quyền khai báo, kế thừa và tài nguyên data/role; không hứa mô phỏng mọi
@@ -23,13 +23,17 @@ Kiểm tra 3.5 dùng config/process/socket thực tế để tăng bằng chứn
 được nạp. Không đồng nhất kết quả này với đánh giá đầy đủ firewall, topology,
 runtime JMX overrides hoặc cấu hình TLS.
 
-Plan có fingerprint hiện trạng, tác động và điều kiện duyệt nhưng **không có
-executor apply**. Giảm quyền admin cần xác minh kết nối quản trị thay thế;
-thay quyền hoặc network có thể gây gián đoạn. Không tự xóa role, tự revoke hoặc
-cam kết rollback dữ liệu bằng sao chép lại YAML. Việc tạo và khôi phục hai drift
-giả lập trong lab đi qua approval fixture riêng, không chứng minh apply TV3 đã có.
+Luồng apply của TV3 hỗ trợ một grant SELECT hoặc MODIFY trực tiếp trên bảng
+người dùng. Các thay đổi membership, login, superuser, network và TLS cần quy
+trình riêng. Precondition và hậu điều kiện dựa trên hai lần đọc role/quyền và
+ID của node. Nếu thao tác bị timeout, cần xác minh lại hiện trạng để biết
+quyền đã được thu hồi hay chưa. Khóa apply trên node chỉ điều phối các lần gọi
+backend TV3. Thao tác CQL từ người vận hành khác vẫn có thể thay đổi trạng
+thái. Việc xác minh chữ ký phụ thuộc file `allowed_signers` do nhóm quản lý.
 
-**3.6/3.7 chưa triển khai**, chưa kiểm chứng đa datacenter, TLS hoặc 13 collector
-thật của toàn nhóm. Report đọc được record của cả bốn owner bằng fixture có nhãn;
-không quy kết đó là kết quả chạy thật của các thành viên khác. Coverage ba mã
-trong 20 mã benchmark không phải tỷ lệ hoàn thành đồ án hay chứng nhận CIS.
+Ca kiểm thử cục bộ trên hai tiến trình Cassandra 4.0.19 xác nhận cho phép và
+từ chối truy cập ở hai DC, quyền kế thừa 3.7 và hành vi thu hồi khi chạy lại.
+Ca này gọi backend node trực tiếp. Quy trình SSH với chữ ký người duyệt thật,
+TLS và lần audit tích hợp cả bốn thành viên còn cần chạy trên lab nhóm. Báo cáo
+chung chỉ nên tổng hợp kết quả của cùng một lần audit và ghi rõ phạm vi node,
+cụm và policy đang dùng.

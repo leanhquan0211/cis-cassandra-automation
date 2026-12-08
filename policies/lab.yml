@@ -48,6 +48,11 @@ access:
     - "0.0.0.0"
   network_authorizer: "CassandraNetworkAuthorizer"
   datacenter_authorization_enabled: true
+  # Complete only in the approved lab policy for a dedicated, non-superuser login.
+  datacenter_probe:
+    role: null
+    allowed_datacenter: null
+    denied_datacenter: null
   approved_roles:
     - role: "lab_dba"
       is_superuser: true

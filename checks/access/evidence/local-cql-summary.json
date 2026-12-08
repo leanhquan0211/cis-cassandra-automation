@@ -1,0 +1,23 @@
+{
+  "environment": "Disposable local Ubuntu 22.04.5, Cassandra 4.0.19 Maven artifact, Temurin 8u472-b08, Python 3.10.12",
+  "scope": "Actual CQL against two local JVMs; test configuration supplied by harness; node backend called directly; no group audit or signed live approval",
+  "datacenter": {
+    "DC1": "ALLOWED",
+    "DC2": "DATACENTER_DENIED"
+  },
+  "role_membership": "PASS",
+  "inherited_modify": [
+    "DENIED",
+    "ALLOWED",
+    "DENIED"
+  ],
+  "privilege_audit": [
+    "PASS",
+    "FAIL",
+    "PASS"
+  ],
+  "node_revoke_changed": [
+    true,
+    false
+  ]
+}

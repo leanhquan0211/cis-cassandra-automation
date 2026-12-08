@@ -17,6 +17,11 @@ STATUSES = ("PASS", "FAIL", "NEEDS_REVIEW", "ERROR", "NOT_IMPLEMENTED", "NOT_APP
 ROOT = Path(__file__).resolve().parents[2]
 SECRET_KEYS = re.compile(r"password|passwd|secret|credential|private.key|salted_hash|access.token", re.I)
 
+
+class IncompleteObservation(ValueError):
+    pass
+
+
 def utc_now():
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 

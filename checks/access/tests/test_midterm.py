@@ -92,6 +92,14 @@ def test_config_not_reloaded(policy,network):
     network["config_loaded"]=False
     assert evaluate_network(network,policy,NOW)[0]=="NEEDS_REVIEW"
 
+def test_network_without_access_policy_needs_review(policy, network):
+    policy["access"] = None
+    status, actual, expected, reason = evaluate_network(network, policy, NOW)
+    assert status == "NEEDS_REVIEW"
+    assert actual == network["config"]
+    assert expected is None
+    assert reason == "Access policy is missing"
+
 def test_interface_can_have_unused_ipv6_address(policy,network):
     network['config'].pop('listen_address');network['config']['listen_interface']='ens5'
     network['interfaces']={'ens5':['192.168.56.11','fe80::1']}
@@ -107,8 +115,7 @@ def test_duplicate_yaml_is_rejected(tmp_path):
 
 def test_missing_collector_is_error(policy):
     rows=run_all_checks("node",policy,now=NOW)
-    assert [r["status"] for r in rows[:3]]==["ERROR"]*3
-    assert [r["status"] for r in rows[3:]]==["NOT_IMPLEMENTED"]*2
+    assert [r["status"] for r in rows]==["ERROR"]*5
     validate_results(rows)
 
 def test_report_and_schema_for_all_owners(tmp_path):

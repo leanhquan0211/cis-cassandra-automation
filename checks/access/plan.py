@@ -23,6 +23,12 @@ def build_plan(results, policy_bytes=b""):
                 actions.append({"action":"REVIEW_EFFECTIVE_SUPERUSER","role":role,"warning":"Review role ancestry; demoting a child role does not remove inherited superuser"})
         elif row["control_id"] == "3.5":
             actions.append({"action":"MANUAL_NETWORK_REVIEW","target":row["target"],"warning":"Coordinate topology, bind addresses and TLS SANs before a change"})
+        elif row["control_id"] == "3.6":
+            actions.append({"action": "MANUAL_DATACENTER_REVIEW", "target": row["target"],
+                            "warning": "Coordinate loaded config, role access and replication across datacenters"})
+        elif row["control_id"] == "3.7":
+            actions.append({"action": "MANUAL_MEMBERSHIP_REVIEW", "target": row["target"],
+                            "warning": "Review direct and inherited memberships with the role owner"})
     content = json.dumps(rows,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
     failures=[{k:row[k] for k in ['control_id','scope','target','actual','expected','policy_ref']} for row in rows if row['status']=='FAIL']
     failures.sort(key=lambda row:(row['control_id'],row['scope'],row['target']))
