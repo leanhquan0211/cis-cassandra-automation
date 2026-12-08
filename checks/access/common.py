@@ -1,4 +1,4 @@
-"""TV3 shared contracts. Người thực hiện: Doan Van Tai."""
+"""TV3 shared contracts."""
 from datetime import datetime, timezone
 from pathlib import Path
 import copy

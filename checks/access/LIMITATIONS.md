@@ -1,7 +1,5 @@
 # Giới hạn tự động hóa — TV3
 
-Người thực hiện: **Doan Van Tai**.
-
 Module đối chiếu role, membership, quyền trực tiếp, địa chỉ bind và xác thực
 theo DC với policy đã duyệt. Kết quả của 3.3, 3.5, 3.6, 3.7 và 3.8 vẫn mang
 nhãn CIS Manual. Báo cáo đã lưu giữa kỳ chỉ bao gồm bằng chứng cho 3.3, 3.5

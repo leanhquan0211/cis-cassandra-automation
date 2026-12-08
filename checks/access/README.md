@@ -1,6 +1,6 @@
 # TV3: Kiểm tra quyền, báo cáo và khắc phục có phê duyệt
 
-Người thực hiện: **Doan Van Tai**. Nhánh: `feature/access-policy`.
+**Doan Van Tai** · `feature/access-policy`
 
 Module audit **3.3, 3.5, 3.6, 3.7 và 3.8**, giữ schema 1.0 và xuất báo cáo
 HTML/JSON/PDF. Lệnh `apply` của TV3 xử lý một quyền thừa trực tiếp trên bảng
@@ -110,9 +110,8 @@ python -m checks.access plan \
   --policy "$TV3_PRIVATE/policy.yml" --out "$TV3_RUN/plan-review.json"
 ```
 
-HTML và PDF dùng bảng đơn giản, giải thích ngắn; không in tên người thực hiện,
-thời gian hay mã lần chạy. JSON vẫn giữ các thông tin này để truy vết. HTML
-hiển thị đủ 20 mã; PDF in các mã có dữ liệu và số mục chưa có kết quả.
+HTML hiển thị đủ 20 mã. PDF in các mã có dữ liệu và số mục chưa có kết quả.
+Bản ghi JSON lưu mã TV phụ trách, thời điểm thu thập và mã lần chạy để truy vết.
 
 Bản giữa kỳ chạy trên ba node nằm ở [KetQuaKiemTraNhom](../../KetQuaKiemTraNhom/README.md).
 Run này có bằng chứng cho 3.3, 3.5 và 3.8.

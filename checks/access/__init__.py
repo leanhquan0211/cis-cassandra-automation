@@ -1,4 +1,4 @@
-"""TV3 access checks. Người thực hiện: Doan Van Tai.
+"""TV3 access checks.
 
 The original two-argument entrypoint is preserved. TV1 can inject a collector
 or pre-collected snapshot; no dependency on unfinished TV2 code is assumed.
