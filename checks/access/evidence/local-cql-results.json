@@ -1,0 +1,219 @@
+[
+  {
+    "schema_version": "1.0",
+    "run_id": "tv3-disposable-cql-20261206",
+    "timestamp_utc": "2026-12-06T14:55:51.848339Z",
+    "control_id": "3.3",
+    "owner": "TV3",
+    "cis_status": "M",
+    "scope": "cluster",
+    "target": "TV3DisposableLocal",
+    "status": "PASS",
+    "actual": {
+      "violations": [],
+      "observed_role_count": 6
+    },
+    "expected": {
+      "approved_roles": [
+        "app_reader",
+        "app_writer",
+        "cassandra",
+        "lab_dba",
+        "reader_role",
+        "writer_role"
+      ],
+      "closed_world_permissions": true
+    },
+    "reason": "Roles and effective permissions are within policy",
+    "policy_ref": "disposable test policy outside group",
+    "evidence": "Read-only CQL: system_auth.roles (no hashes), LIST ROLES, LIST ALL PERMISSIONS; endpoint=127.0.0.11",
+    "duration_ms": 0.137
+  },
+  {
+    "schema_version": "1.0",
+    "run_id": "tv3-disposable-cql-20261206",
+    "timestamp_utc": "2026-12-06T14:55:51.848876Z",
+    "control_id": "3.8",
+    "owner": "TV3",
+    "cis_status": "M",
+    "scope": "cluster",
+    "target": "TV3DisposableLocal",
+    "status": "PASS",
+    "actual": {
+      "effective_superusers": [
+        "lab_dba"
+      ],
+      "unauthorized": [],
+      "missing": []
+    },
+    "expected": {
+      "approved_superusers": [
+        "lab_dba"
+      ]
+    },
+    "reason": "Effective superusers match approved policy",
+    "policy_ref": "disposable test policy outside group",
+    "evidence": "Read-only CQL: system_auth.roles (no hashes), LIST ROLES, LIST ALL PERMISSIONS; endpoint=127.0.0.11",
+    "duration_ms": 0.027
+  },
+  {
+    "schema_version": "1.0",
+    "run_id": "tv3-disposable-cql-20261206",
+    "timestamp_utc": "2026-12-06T14:55:51.849026Z",
+    "control_id": "3.6",
+    "owner": "TV3",
+    "cis_status": "M",
+    "scope": "cluster",
+    "target": "TV3DisposableLocal",
+    "status": "PASS",
+    "actual": {
+      "nodes": {
+        "local-node1": {
+          "service_active": true,
+          "config_loaded": true,
+          "authenticator": "PasswordAuthenticator",
+          "network_authorizer": "CassandraNetworkAuthorizer",
+          "evidence": "SSH: running configuration; datacenter checked by pinned CQL endpoint",
+          "host_id": "98830e32-9e12-45d0-9e9f-7e4f86949d05",
+          "cluster_name": "TV3DisposableLocal",
+          "datacenter": "DC1",
+          "cassandra_version": "4.0.19",
+          "cluster_hosts": [
+            "98830e32-9e12-45d0-9e9f-7e4f86949d05",
+            "9d827fd1-3d5c-4e5b-b205-3bf244a00e43"
+          ],
+          "probe_role": "app_reader",
+          "probe_status": "ALLOWED"
+        },
+        "local-node2": {
+          "service_active": true,
+          "config_loaded": true,
+          "authenticator": "PasswordAuthenticator",
+          "network_authorizer": "CassandraNetworkAuthorizer",
+          "evidence": "SSH: running configuration; datacenter checked by pinned CQL endpoint",
+          "host_id": "9d827fd1-3d5c-4e5b-b205-3bf244a00e43",
+          "cluster_name": "TV3DisposableLocal",
+          "datacenter": "DC2",
+          "cassandra_version": "4.0.19",
+          "cluster_hosts": [
+            "98830e32-9e12-45d0-9e9f-7e4f86949d05",
+            "9d827fd1-3d5c-4e5b-b205-3bf244a00e43"
+          ],
+          "probe_role": "app_reader",
+          "probe_status": "DATACENTER_DENIED"
+        }
+      }
+    },
+    "expected": {
+      "network_authorizer": "CassandraNetworkAuthorizer",
+      "authenticator": "PasswordAuthenticator",
+      "role": "app_reader",
+      "allowed_datacenter": "DC1",
+      "denied_datacenter": "DC2"
+    },
+    "reason": "CQL allowed the policy role in the allowed DC and denied it in the restricted DC",
+    "policy_ref": "disposable test policy outside group",
+    "evidence": "Running config and pinned CQL endpoints for datacenter authorization",
+    "duration_ms": 0.055
+  },
+  {
+    "schema_version": "1.0",
+    "run_id": "tv3-disposable-cql-20261206",
+    "timestamp_utc": "2026-12-06T14:55:51.849272Z",
+    "control_id": "3.7",
+    "owner": "TV3",
+    "cis_status": "M",
+    "scope": "cluster",
+    "target": "TV3DisposableLocal",
+    "status": "PASS",
+    "actual": {
+      "user_defined_roles": [
+        {
+          "role": "app_reader",
+          "can_login": true,
+          "member_of": [
+            "reader_role"
+          ],
+          "effective_memberships": [
+            "reader_role"
+          ]
+        },
+        {
+          "role": "app_writer",
+          "can_login": true,
+          "member_of": [
+            "writer_role"
+          ],
+          "effective_memberships": [
+            "writer_role"
+          ]
+        },
+        {
+          "role": "lab_dba",
+          "can_login": true,
+          "member_of": [],
+          "effective_memberships": []
+        },
+        {
+          "role": "reader_role",
+          "can_login": false,
+          "member_of": [],
+          "effective_memberships": []
+        },
+        {
+          "role": "writer_role",
+          "can_login": false,
+          "member_of": [],
+          "effective_memberships": []
+        }
+      ],
+      "violations": []
+    },
+    "expected": {
+      "user_defined_roles": [
+        {
+          "role": "app_reader",
+          "can_login": true,
+          "member_of": [
+            "reader_role"
+          ],
+          "effective_memberships": [
+            "reader_role"
+          ]
+        },
+        {
+          "role": "app_writer",
+          "can_login": true,
+          "member_of": [
+            "writer_role"
+          ],
+          "effective_memberships": [
+            "writer_role"
+          ]
+        },
+        {
+          "role": "lab_dba",
+          "can_login": true,
+          "member_of": [],
+          "effective_memberships": []
+        },
+        {
+          "role": "reader_role",
+          "can_login": false,
+          "member_of": [],
+          "effective_memberships": []
+        },
+        {
+          "role": "writer_role",
+          "can_login": false,
+          "member_of": [],
+          "effective_memberships": []
+        }
+      ]
+    },
+    "reason": "User-defined role login and memberships match policy",
+    "policy_ref": "disposable test policy outside group",
+    "evidence": "Read-only CQL: system_auth.roles (no hashes), LIST ROLES, LIST ALL PERMISSIONS; endpoint=127.0.0.11",
+    "duration_ms": 0.084
+  }
+]
