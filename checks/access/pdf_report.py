@@ -2,8 +2,9 @@
 from html import escape
 from pathlib import Path
 
-from .common import redact, validate_results
+from .common import STATUSES, redact, validate_results
 from .report_text import CASE_NAMES, CONTROL_NAMES, STATUS_NAMES, describe_result
+from cis_lab.presentation import STATUS_STYLES, status_label
 
 
 class _Document:
@@ -37,16 +38,23 @@ class _Document:
                                     topMargin=40, bottomMargin=38, title=title, author='')
         self.colors = colors
 
-    def para(self, value, style='body'):
+    def para(self, value, style='body', status=None):
         from reportlab.platypus import Paragraph
-        return Paragraph(escape(str(redact(value))), self.styles[style])
+        text = escape(str(redact(value)))
+        if status is not None:
+            text = '<font color="' + STATUS_STYLES[status]['fg'] + '">' + text + '</font>'
+        return Paragraph(text, self.styles[style])
 
     def add(self, value, style='body'):
         self.story.append(self.para(value, style))
 
-    def table(self, rows, proportions):
+    def status(self, status, prefix=''):
+        self.story.append(self.para(prefix + status_label(status), 'small', status=status))
+
+    def table(self, rows, proportions, status_cells=None):
         from reportlab.platypus import Table, TableStyle
-        table = Table([[self.para(cell, 'cell') for cell in row] for row in rows],
+        status_cells = status_cells or {}
+        table = Table([[self.para(cell, 'cell', status=status_cells.get((i, j))) for j, cell in enumerate(row)] for i, row in enumerate(rows)],
                       colWidths=[self.doc.width * part for part in proportions], repeatRows=1, hAlign='LEFT')
         table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), self.colors.HexColor('#F2F2F2')),
@@ -54,6 +62,10 @@ class _Document:
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('LEFTPADDING', (0, 0), (-1, -1), 6), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
             ('TOPPADDING', (0, 0), (-1, -1), 6), ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+        ]))
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (j, i), (j, i), self.colors.HexColor(STATUS_STYLES[status]['bg']))
+            for (i, j), status in status_cells.items()
         ]))
         self.story.append(table)
 
@@ -79,15 +91,19 @@ def generate_pdf_report(results, output_path, *, source_path=None):
         doc.add('DỮ LIỆU GIẢ LẬP: chỉ dùng để thử chương trình, không phải kết quả từ máy thật.')
     counts = summary['status_counts']
     doc.add('Kết quả: ' + ', '.join(str(counts[s]) + ' ' + STATUS_NAMES[s].lower() for s in STATUS_NAMES if counts.get(s)) + '.', 'section')
+    for status in STATUSES:
+        doc.status(status, prefix=str(counts.get(status, 0)) + ' — ')
     if rows:
         doc.add(str(summary['conclusive_control_count']) + ' mã có kết luận đạt/không đạt trên ' + str(len(rows)) +
                 ' bản ghi. Một mã có thể được kiểm tra trên nhiều máy.', 'small')
     table = [['Mã', 'Nội dung kiểm tra', 'Kết quả', 'Máy / cụm']]
+    status_cells = {}
     for cid, group in summary['controls'].items():
         if group['result_count']:
-            table.append([cid, CONTROL_NAMES[cid], STATUS_NAMES[group['aggregate_status']], ', '.join(group['targets'])])
+            table.append([cid, CONTROL_NAMES[cid], status_label(group['aggregate_status']), ', '.join(group['targets'])])
+            status_cells[(len(table) - 1, 2)] = group['aggregate_status']
     if len(table) > 1:
-        doc.table(table, [0.08, 0.36, 0.23, 0.33])
+        doc.table(table, [0.08, 0.36, 0.23, 0.33], status_cells)
     if summary['missing_controls']:
         doc.add(str(len(summary['missing_controls'])) + ' mục còn lại chưa có kết quả.', 'small')
     doc.add('Giải thích kết quả', 'section')
@@ -95,6 +111,7 @@ def generate_pdf_report(results, output_path, *, source_path=None):
         group = [r for r in rows if r['control_id'] == cid and r['status'] not in ('NOT_IMPLEMENTED', 'NOT_APPLICABLE')]
         if cid == '3.5' and len(group) > 1 and all(r['status'] == 'PASS' for r in group):
             doc.add('3.5. Địa chỉ mạng của các node', 'section')
+            doc.status('PASS')
             addresses = []
             for row in group:
                 config = row['actual'].get('config', {}) if isinstance(row['actual'], dict) else {}
@@ -103,6 +120,7 @@ def generate_pdf_report(results, output_path, *, source_path=None):
             continue
         for row in group:
             doc.add(cid + '. ' + CONTROL_NAMES[cid] + ' (' + row['target'] + ')', 'section')
+            doc.status(row['status'])
             lines = describe_result(row)
             for line in lines[:6]:
                 doc.add(line)
@@ -121,10 +139,13 @@ def generate_comparison_pdf(cases, output_path, *, source_path=None):
     if any('FIXTURE' in r['evidence'].upper() or 'SIMULATED' in r['evidence'].upper() for _, rows, _ in prepared for r in rows):
         doc.add('Có dữ liệu giả lập. Không dùng làm bằng chứng từ máy thật.')
     table = [['Lần kiểm tra', 'Đạt', 'Không đạt', 'Rà soát', 'Lỗi', 'Chưa làm']]
+    status_cells = {}
     for name, _, summary in prepared:
         counts = summary['status_counts']
         table.append([CASE_NAMES.get(name, name), *[str(counts[s]) for s in ['PASS', 'FAIL', 'NEEDS_REVIEW', 'ERROR', 'NOT_IMPLEMENTED']]])
-    doc.table(table, [0.34, 0.09, 0.16, 0.14, 0.10, 0.17])
+        for j, status in enumerate(['PASS', 'FAIL', 'NEEDS_REVIEW', 'ERROR', 'NOT_IMPLEMENTED'], 1):
+            status_cells[(len(table) - 1, j)] = status
+    doc.table(table, [0.34, 0.09, 0.16, 0.14, 0.10, 0.17], status_cells)
     doc.add('Các số trong bảng đếm theo bản ghi. Không cộng các lần chạy để kết luận thêm mã CIS.', 'small')
     for name, rows, _ in prepared:
         if name != 'drift':
@@ -146,5 +167,5 @@ def generate_comparison_pdf(cases, output_path, *, source_path=None):
     not_done = sorted({r['control_id'] for _, rows, _ in prepared for r in rows if r['status'] == 'NOT_IMPLEMENTED'})
     if not_done:
         doc.add('Chưa triển khai: ' + ', '.join(not_done) + '.')
-    doc.add('Plan hiện chỉ là đề xuất, chưa tự thay đổi quyền. Kết quả gốc và bằng chứng được giữ riêng cho từng lần kiểm tra.', 'small')
+    doc.add('Báo cáo trình bày kết quả đã lưu. Đối chiếu nhật ký thay đổi để biết thao tác thực tế; kết quả gốc và bằng chứng được giữ riêng cho từng lần kiểm tra.', 'small')
     doc.build()

@@ -1,0 +1,63 @@
+---
+- name: Validate the full fresh cluster before starting any node
+  hosts: cassandra_nodes
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  strategy: linear
+  tasks:
+    - name: Recheck all fresh-node preconditions
+      ansible.builtin.import_tasks: cluster-preflight.yml
+
+    - name: Read the configuration manifest
+      ansible.builtin.slurp:
+        src: /etc/cis-lab/cluster-bootstrap.json
+      register: cluster_manifest
+
+    - name: Hash the reviewed live configuration
+      ansible.builtin.stat:
+        path: '{{ item }}'
+        checksum_algorithm: sha256
+      loop:
+        - /etc/cassandra/cassandra.yaml
+        - /etc/cassandra/cassandra-rackdc.properties
+      register: cluster_live_hashes
+
+    - name: Require unchanged configuration and inventory since preparation
+      vars:
+        manifest: '{{ cluster_manifest.content | b64decode | from_json }}'
+      ansible.builtin.assert:
+        that:
+          - manifest.host == inventory_hostname
+          - manifest.cluster_name == cluster_name
+          - manifest.address == ansible_host
+          - manifest.datacenter == datacenter
+          - manifest.rack == rack
+          - manifest.seed_addresses == cluster_seed_hosts | map('extract', hostvars, 'ansible_host') | list
+          - manifest.yaml_sha256 == cluster_live_hashes.results[0].stat.checksum
+          - manifest.rackdc_sha256 == cluster_live_hashes.results[1].stat.checksum
+        fail_msg: Configuration changed after preparation. Review it and configure again while all nodes are still fresh.
+
+- name: Start reviewed fresh nodes one at a time
+  hosts: cassandra_nodes
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  serial: 1
+  tasks:
+    - name: Start the non-root Cassandra systemd service
+      ansible.builtin.systemd_service:
+        name: cassandra
+        enabled: true
+        state: started
+
+    - name: Wait for the private native transport and local JMX
+      ansible.builtin.wait_for:
+        host: '{{ item.address }}'
+        port: '{{ item.port }}'
+        timeout: 240
+      loop:
+        - {address: '{{ ansible_host }}', port: 9042}
+        - {address: '127.0.0.1', port: 7199}
+
+- import_playbook: cluster-verify.yml

@@ -1,0 +1,82 @@
+---
+# Read-only verification; may run independently after the cluster has started.
+- name: Verify membership from every node
+  hosts: cassandra_nodes
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require the complete three-node verification scope
+      ansible.builtin.assert:
+        that:
+          - groups['cassandra_nodes'] | length == 3
+          - ansible_play_hosts_all | sort == groups['cassandra_nodes'] | sort
+
+    - name: Wait until all three expected private addresses are Up Normal
+      ansible.builtin.command:
+        argv: [/opt/cassandra/bin/nodetool, status]
+      environment:
+        JAVA_HOME: /opt/temurin8
+      register: cluster_status
+      changed_when: false
+      retries: 24
+      delay: 5
+      until:
+        - cluster_status.rc == 0
+        - cluster_status.stdout | regex_findall('(?m)^UN\s+(\S+)\s') | sort == groups['cassandra_nodes'] | map('extract', hostvars, 'ansible_host') | sort
+
+    - name: Show membership evidence without claiming CIS compliance
+      ansible.builtin.debug:
+        var: cluster_status.stdout_lines
+
+    - name: Read local Cassandra identity and peer topology over private CQL
+      ansible.builtin.command:
+        argv:
+          - /opt/cis-lab/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            from cassandra.cluster import Cluster
+            from cassandra.policies import WhiteListRoundRobinPolicy
+            cluster = Cluster([sys.argv[1]], load_balancing_policy=WhiteListRoundRobinPolicy([sys.argv[1]]), connect_timeout=10)
+            try:
+                session = cluster.connect()
+                local = session.execute('SELECT cluster_name, release_version, data_center, rack, rpc_address FROM system.local').one()
+                if str(local.rpc_address) != sys.argv[1]:
+                    raise RuntimeError('CQL endpoint identity differs from requested node')
+                peers = session.execute('SELECT peer, data_center, rack FROM system.peers')
+                print(json.dumps({'cluster_name': local.cluster_name, 'release_version': local.release_version,
+                                  'address': str(local.rpc_address), 'dc': local.data_center, 'rack': local.rack,
+                                  'peers': {str(p.peer): {'dc': p.data_center, 'rack': p.rack} for p in peers}}))
+            finally:
+                cluster.shutdown()
+          - '{{ ansible_host }}'
+      register: cluster_identity
+      changed_when: false
+      retries: 12
+      delay: 5
+      until:
+        - cluster_identity.rc == 0
+        - (cluster_identity.stdout | from_json).peers | length == 2
+
+    - name: Verify local version DC rack and cluster name
+      vars:
+        identity: '{{ cluster_identity.stdout | from_json }}'
+      ansible.builtin.assert:
+        that:
+          - identity.address == ansible_host
+          - identity.cluster_name == cluster_name
+          - identity.release_version == '4.0.19'
+          - identity.dc == datacenter
+          - identity.rack == rack
+          - identity.peers.keys() | list | sort == groups['cassandra_nodes'] | difference([inventory_hostname]) | map('extract', hostvars, 'ansible_host') | sort
+        fail_msg: 'Endpoint {{ ansible_host }} returned {{ identity }}; expected {{ cluster_name }}, 4.0.19, {{ datacenter }}/{{ rack }}.'
+
+    - name: Verify peer DC and rack against the complete inventory
+      vars:
+        identity: '{{ cluster_identity.stdout | from_json }}'
+      ansible.builtin.assert:
+        that:
+          - identity.peers[hostvars[item].ansible_host].dc == hostvars[item].datacenter
+          - identity.peers[hostvars[item].ansible_host].rack == hostvars[item].rack
+      loop: "{{ groups['cassandra_nodes'] | difference([inventory_hostname]) }}"

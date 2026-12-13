@@ -409,8 +409,11 @@ def audit(args):
     generate_html_report(rows, out / "report.html")
     dump(out / "summary.json", summarize_results(rows))
     if collector is not None:
-        for (target, kind), observation in collector.cache.items():
-            dump(out / "evidence" / (target + "-" + kind + ".json"), observation)
+        # Failed probes are absent from the success cache. Preserve their safe
+        # error codes as evidence too, so an ERROR can actually be diagnosed.
+        for target, kinds in observed.items():
+            for kind, observation in kinds.items():
+                dump(out / "evidence" / (target + "-" + kind + ".json"), observation)
     dump(out / "run.json", {"schema_version": "1.0", "run_id": run_id, "timestamp_utc": utcnow(),
                             "source_mode": "fixture" if args.fixture else "ssh",
                             "fixture": args.fixture, "inventory": args.inventory,
@@ -422,8 +425,12 @@ def audit(args):
                             "counts": dict(Counter(row["status"] for row in rows)),
                             "results_sha256": hashlib.sha256((out / "results.json").read_bytes()).hexdigest(),
                             "service_verification": "not performed" if args.fixture else "Read-only SSH/CQL/TLS probes; inspect each result for coverage and failures"})
-    print(json.dumps({"run_id": run_id, "source_mode": "fixture" if args.fixture else "ssh",
-                      "counts": dict(Counter(row["status"] for row in rows)), "out": str(out)}))
+    if getattr(args, "format", "table") == "json":
+        print(json.dumps({"run_id": run_id, "source_mode": "fixture" if args.fixture else "ssh",
+                          "counts": dict(Counter(row["status"] for row in rows)), "out": str(out)}))
+    else:
+        from cis_lab.presentation import print_terminal_report
+        print_terminal_report(rows, color=getattr(args, "color", "auto"), out=str(out))
     return exit_status(rows)
 
 
@@ -665,8 +672,12 @@ def apply(args):
 
 
 def report(args):
-    distinct_output(args.out, args.input)
     rows = validate_results(read_json(args.input))
+    if getattr(args, "terminal", False):
+        from cis_lab.presentation import print_terminal_report
+        print_terminal_report(rows, color=args.color, stored=True)
+        return 0
+    distinct_output(args.out, args.input)
     from cis_lab.report import generate_html_report, generate_pdf_report
     output = Path(args.out)
     if output.exists():
@@ -700,6 +711,8 @@ def main(argv=None):
         child.add_argument("--ssh-config", help="SSH config file, including pinned host keys and connection aliases")
         child.add_argument("--out", default="artifacts/latest" if name == "audit" else None)
         if name == "audit":
+            child.add_argument("--format", choices=("table", "json"), default="table", help="Terminal table by default; JSON summary for scripts")
+            child.add_argument("--color", choices=("auto", "always", "never"), default="auto")
             child.add_argument("--modules", default=",".join(REGISTRY))
             child.add_argument("--credentials-file", help="Private JSON on controller; mode 0600; node-local TLS paths")
             child.add_argument("--timeout", type=int, default=120)
@@ -717,7 +730,10 @@ def main(argv=None):
     child.add_argument("--out", required=True)
     child = subs.add_parser("report")
     child.add_argument("--input", required=True)
-    child.add_argument("--out", required=True)
+    destination = child.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--out")
+    destination.add_argument("--terminal", action="store_true", help="Display saved results without collecting or writing a new audit")
+    child.add_argument("--color", choices=("auto", "always", "never"), default="auto")
     args = parser.parse_args(argv)
     try:
         return {"audit": audit, "preflight": preflight, "plan": plan,

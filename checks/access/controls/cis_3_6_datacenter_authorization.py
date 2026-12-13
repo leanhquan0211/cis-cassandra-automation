@@ -5,6 +5,10 @@ from ..policy import approved_roles_by_name, policy_problem, role_closures
 def evaluate_datacenters(observations, policy, now=None):
     if not isinstance(observations, dict) or not observations:
         raise IncompleteObservation("No datacenter configuration observations")
+    for observation in observations.values():
+        if (not isinstance(observation, dict) or observation.get("error")
+                or observation.get("service_active") is not True):
+            raise IncompleteObservation("Datacenter collection failed or Cassandra service is not active")
     actual = {"nodes": observations}
     problem = policy_problem(policy, now)
     if problem:
@@ -16,9 +20,6 @@ def evaluate_datacenters(observations, policy, now=None):
         "network_authorizer": "CassandraNetworkAuthorizer",
         "authenticator": "PasswordAuthenticator",
     }
-    for observation in observations.values():
-        if observation.get("service_active") is not True:
-            raise IncompleteObservation("Cassandra service is not active")
     loaded = [node for node in observations.values() if node.get("config_loaded") is True]
     if any(node.get(key) != value for node in loaded for key, value in expected.items()):
         return "FAIL", actual, expected, "Running configuration does not enable datacenter authorization and password authentication"

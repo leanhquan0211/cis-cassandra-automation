@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "kind": "policy-and-manual-owner-acceptance",
+  "approved": true,
+  "approved_by": "Lê Anh Quân / TV4 — chủ repository",
+  "recorded_at_utc": "2026-12-13T11:53:34.087810+00:00",
+  "review_due": "2027-01-12",
+  "authority_basis": "Explicit owner/TV4 confirmation in this conversation",
+  "owner_statement": "tôi xác nhận duyệt đấy, hiện tại thì các tiêu chí tôi là người xác nhận cuối cùng nên tôi duyệt hết, tôi cần test ổn để bàn giao, với lại tiêu chí manual thì không tự audit  được thì nó need review thì chắc có lẽ đúng, giờ hãy làm lại coi pass khong",
+  "policy": "policies/approved-lab-20261213.yml",
+  "policy_sha256": "02e13e8813ef08e17ca9a0c9749deb6b3a22ecdfeafc6a1870ad8a92e33f7418",
+  "inventory": "inventories/azure.yml",
+  "inventory_sha256": "b5c729c320be0ff403388a6ec5f0a92924d7791306a2619cd7827d79470b9bf2",
+  "source_evidence_run_id": "run-91aaf7737e7141d69060492d390411a5",
+  "source_results_sha256": "6bd6f19ce57cfb7283b2fb4ed08d5a8cfece719a9e8a73c1de112380523c9e33",
+  "scope": [
+    "cass-dev1",
+    "cass-dev2",
+    "cass-int3"
+  ],
+  "manual_controls": [
+    "1.1",
+    "1.6",
+    "3.3",
+    "3.5",
+    "3.6",
+    "3.7",
+    "3.8",
+    "4.2"
+  ],
+  "declaration_type": "Owner acceptance recorded; not a cryptographic signature or claim of independent external review",
+  "limits": [
+    "Does not manufacture missing Python threshold or security-update evidence",
+    "Does not declare current=true for pinned versions",
+    "Does not alter CIS A/M labels or saved audit statuses",
+    "Does not authorize unrelated VM changes or main merge"
+  ]
+}

@@ -172,7 +172,7 @@ def audit_event(request, config, runtime):
     # Logs may contain application data: keep viewer output in an anonymous
     # private tempfile, return only whether our unique read-only event exists.
     with tempfile.TemporaryFile(mode="w+t") as output:
-        subprocess.run(["/opt/cassandra/bin/auditlogviewer", directory, "--roll_cycle",
+        subprocess.run(["/opt/cassandra/tools/bin/auditlogviewer", directory, "--roll_cycle",
                         str(options.get("roll_cycle", "HOURLY"))], stdout=output,
                        stderr=subprocess.DEVNULL, text=True, timeout=25, check=True, env=environment)
         output.seek(0)

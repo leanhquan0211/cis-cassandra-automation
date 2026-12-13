@@ -22,6 +22,17 @@ thu thập lặp lại. Công cụ luôn giữ xác minh khóa SSH và chứng c
 Lệnh audit chỉ thu thập và đánh giá. Lệnh này không cài phần mềm, sửa role hoặc
 mật khẩu, khởi động lại dịch vụ hay bật logging/TLS.
 
+Lab đã có lượt BEFORE → hardening → AFTER và thử lỗi thật; xem
+[hồ sơ live và recipe áp dụng riêng](LIVE-VALIDATION-2026-12-13.md). Generic
+apply vẫn tách biệt. Lượt cuối không FAIL/ERROR nhưng policy/Manual còn cần
+nghiệm thu; không dùng kết quả này để tuyên bố toàn bộ CIS đã đạt.
+
+Lab Azure dùng chung có [inventory riêng trong Git](../inventories/azure.yml).
+Xem [hướng dẫn dựng cụm mới](CLUSTER-BOOTSTRAP.md) để dùng cùng inventory cho
+Ansible và CLI. Các lệnh dưới dùng đường dẫn inventory ngoài Git làm ví dụ;
+với lab Azure thay bằng `--inventory inventories/azure.yml`. Credential và khóa
+riêng vẫn để ngoài Git.
+
 Cấu hình nền tảng vẫn giữ Cassandra **4.0.19**, Temurin **8u472-b08** và Ubuntu
 **22.04** trên các node Cassandra. Máy điều khiển dự kiến dùng Python **3.14** và
 ansible-core **2.21.5**. Phiên bản Python dùng kiểm thử cục bộ được ghi riêng.
@@ -67,10 +78,14 @@ trợ thu thập và đối chiếu dữ liệu.
 Trên controller Linux, chạy từ thư mục gốc repository:
 
 ```bash
+sudo apt-get install -y fonts-dejavu-core
 python3.14 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt -r requirements-ansible.txt
 ```
+
+Gói font hệ thống phục vụ PDF tiếng Việt; không cài lên các node chỉ để chạy
+audit. Thiếu font có thể làm xuất PDF lỗi dù results.json và HTML đã được tạo.
 
 Lưu cấu hình vận hành ngoài Git, ví dụ tại `$HOME/.config/cis-lab/`:
 
@@ -141,7 +156,24 @@ python -m cis_lab audit \
   --become --out "$AUDIT_OUT"
 ```
 
-Mỗi lần chạy phải chọn thư mục kết quả mới. Kết quả gồm:
+Mỗi lần chạy phải chọn thư mục kết quả mới.
+
+Audit mặc định in bảng kết quả từng tiêu chí/node trên terminal cùng tổng kết.
+Màu trạng thái được dùng thống nhất trong terminal, HTML và PDF. Dùng
+`--color auto|always|never` để điều khiển ANSI; auto tắt khi redirect, NO_COLOR
+được đặt hoặc TERM=dumb. Script cần stdout JSON phải thêm `--format json`.
+Exit code và dữ liệu JSON không đổi theo màu hoặc cách hiển thị.
+
+Có thể xem kết quả đã lưu mà không kết nối lại các node:
+
+```bash
+python -m cis_lab report --input "$AUDIT_OUT/results.json" --terminal --color auto
+```
+
+Xem [kịch bản demo và khôi phục](DEMO.md) để phân biệt lượt full, module,
+thử sai lệch và các điều kiện cần trước khi reset lab.
+
+Kết quả gồm:
 
 | Tệp/thư mục | Nội dung |
 | --- | --- |

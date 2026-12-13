@@ -1,0 +1,49 @@
+# REVIEW CANDIDATE: resolve secret references privately before rendering.
+TV2:
+  authenticator: PasswordAuthenticator
+  authorizer: CassandraAuthorizer
+  role_manager: CassandraRoleManager
+TV3:
+  network_authorizer: CassandraNetworkAuthorizer
+TV4:
+  audit_logging_options:
+    enabled: true
+    logger:
+      class_name: BinAuditLogger
+    audit_logs_dir: /var/log/cassandra/audit
+    roll_cycle: HOURLY
+    block: true
+    max_queue_weight: 268435456
+    max_log_size: 536870912
+    included_categories: AUTH,DCL,DDL
+    included_keyspaces: ''
+    excluded_keyspaces: system,system_schema,system_virtual_schema
+  server_encryption_options:
+    keystore: /etc/cassandra/tls/node.keystore
+    keystore_password: $SECRET:cass-dev2.store_password
+    truststore: /etc/cassandra/tls/node.truststore
+    truststore_password: $SECRET:cass-dev2.store_password
+    store_type: PKCS12
+    protocol: TLS
+    accepted_protocols: &id001
+    - TLSv1.2
+    cipher_suites: &id002
+    - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+    - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+    require_client_auth: true
+    optional: false
+    internode_encryption: all
+    require_endpoint_verification: true
+    enable_legacy_ssl_storage_port: false
+  client_encryption_options:
+    keystore: /etc/cassandra/tls/node.keystore
+    keystore_password: $SECRET:cass-dev2.store_password
+    truststore: /etc/cassandra/tls/node.truststore
+    truststore_password: $SECRET:cass-dev2.store_password
+    store_type: PKCS12
+    protocol: TLS
+    accepted_protocols: *id001
+    cipher_suites: *id002
+    require_client_auth: true
+    optional: false
+    enabled: true

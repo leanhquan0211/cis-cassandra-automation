@@ -1,0 +1,36 @@
+# Shared Azure lab. Run from ctrl-dev; private key remains outside Git.
+# DC/rack values are desired topology, not proof of the running configuration.
+all:
+  vars:
+    ansible_user: labadmin
+    ansible_ssh_private_key_file: ~/.ssh/cis_nodes_ed25519
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_common_args: -o StrictHostKeyChecking=yes
+    cluster_name: CISLab
+    cluster_seed_hosts: [cass-dev1, cass-int3]
+    cassandra_conf_dir: /etc/cassandra
+    cassandra_install_dir: /opt/cassandra
+    cassandra_home_dir: /var/lib/cassandra
+    cassandra_log_dir: /var/log/cassandra
+    cassandra_tls_dir: /etc/cassandra/tls
+    audit_python: /opt/cis-lab/venv/bin/python
+  children:
+    controllers:
+      hosts:
+        ctrl-dev:
+          ansible_host: 192.168.57.10
+          ansible_connection: local
+    cassandra_nodes:
+      hosts:
+        cass-dev1:
+          ansible_host: 192.168.56.11
+          datacenter: DC1
+          rack: RACK1
+        cass-dev2:
+          ansible_host: 192.168.56.12
+          datacenter: DC1
+          rack: RACK1
+        cass-int3:
+          ansible_host: 192.168.56.13
+          datacenter: DC2
+          rack: RACK1

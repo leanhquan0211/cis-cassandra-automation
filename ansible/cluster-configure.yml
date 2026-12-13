@@ -1,0 +1,104 @@
+---
+- name: Configure the fresh three-node lab without starting Cassandra
+  hosts: cassandra_nodes
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  strategy: linear
+  tasks:
+    - name: Validate every node before writing any cluster configuration
+      ansible.builtin.import_tasks: cluster-preflight.yml
+
+    - name: Install the current namespace renderer
+      ansible.builtin.copy:
+        src: ../config/render.py
+        dest: /usr/local/lib/cis-lab/config/render.py
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Export separate platform and network dictionaries
+      ansible.builtin.copy:
+        content: '{{ cluster_updates | to_nice_yaml }}'
+        dest: /etc/cis-lab/desired/cluster.yml
+        owner: root
+        group: root
+        mode: '0600'
+      vars:
+        cluster_updates:
+          TV1:
+            cluster_name: '{{ cluster_name }}'
+            endpoint_snitch: GossipingPropertyFileSnitch
+            # Token allocator assumption for this small lab, not keyspace RF.
+            allocate_tokens_for_local_replication_factor: 1
+            seed_provider:
+              - class_name: org.apache.cassandra.locator.SimpleSeedProvider
+                parameters:
+                  - seeds: "{{ cluster_seed_hosts | map('extract', hostvars, 'ansible_host') | join(',') }}"
+          TV3:
+            listen_address: '{{ ansible_host }}'
+            rpc_address: '{{ ansible_host }}'
+
+    - name: Render a candidate preserving all other namespaces
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - /usr/local/lib/cis-lab/config/render.py
+          - --base
+          - /etc/cassandra/cassandra.yaml
+          - --updates
+          - /etc/cis-lab/desired/cluster.yml
+          - --out
+          - /var/cache/cis-lab/cluster.candidate.yml
+      changed_when: false
+
+    - name: Install the fresh-cluster candidate with a backup
+      ansible.builtin.copy:
+        src: /var/cache/cis-lab/cluster.candidate.yml
+        dest: /etc/cassandra/cassandra.yaml
+        remote_src: true
+        backup: true
+        owner: root
+        group: cassandra
+        mode: '0640'
+      no_log: true
+
+    - name: Write the node DC and rack before its first startup
+      ansible.builtin.copy:
+        content: "dc={{ datacenter }}\nrack={{ rack }}\nprefer_local=true\n"
+        dest: /etc/cassandra/cassandra-rackdc.properties
+        backup: true
+        owner: root
+        group: cassandra
+        mode: '0640'
+
+    - name: Calculate configuration hashes for the startup review
+      ansible.builtin.stat:
+        path: '{{ item }}'
+        checksum_algorithm: sha256
+      loop:
+        - /etc/cassandra/cassandra.yaml
+        - /etc/cassandra/cassandra-rackdc.properties
+      register: cluster_config_hashes
+
+    - name: Record exactly which configuration the start playbook may use
+      ansible.builtin.copy:
+        content: '{{ manifest | to_nice_json }}'
+        dest: /etc/cis-lab/cluster-bootstrap.json
+        owner: root
+        group: root
+        mode: '0600'
+      vars:
+        manifest:
+          cluster_name: '{{ cluster_name }}'
+          host: '{{ inventory_hostname }}'
+          address: '{{ ansible_host }}'
+          datacenter: '{{ datacenter }}'
+          rack: '{{ rack }}'
+          seed_addresses: "{{ cluster_seed_hosts | map('extract', hostvars, 'ansible_host') | list }}"
+          yaml_sha256: '{{ cluster_config_hashes.results[0].stat.checksum }}'
+          rackdc_sha256: '{{ cluster_config_hashes.results[1].stat.checksum }}'
+
+    - name: Show the topology selected for human review
+      ansible.builtin.debug:
+        msg: '{{ inventory_hostname }}: {{ ansible_host }}, {{ datacenter }}/{{ rack }}; configured, service not started.'

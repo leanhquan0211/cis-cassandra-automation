@@ -15,6 +15,7 @@ Environment=CASSANDRA_LOG_DIR={{ platform_log_dir }}
 Environment=MAX_HEAP_SIZE={{ platform_heap_size }}
 Environment=HEAP_NEWSIZE={{ platform_heap_newsize }}
 ExecStart={{ platform_install_link }}/bin/cassandra -f
+SuccessExitStatus=143
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=180

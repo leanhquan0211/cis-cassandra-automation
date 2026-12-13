@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "kind": "lab-hardening-review-plan",
+  "plan_id": "hardening-1d2073ecea3041c5bd35b60d6a856c95",
+  "created_at": "2026-12-13T10:33:05.709991+00:00",
+  "source_run_id": "run-e51b3f895e9d46479fb5d702f6748d0a",
+  "source_results_sha256": "4be3df8a97e3d10ee8dc3535b0aecc658848a04fc838e5ec0223ca18582985dd",
+  "inventory": "inventories/azure.yml",
+  "inventory_sha256": "b5c729c320be0ff403388a6ec5f0a92924d7791306a2619cd7827d79470b9bf2",
+  "checkpoint": "B0-20261213T101812Z",
+  "checkpoint_restore_required": true,
+  "checkpoint_restore_evidence": {
+    "verified_at": "2026-12-13T10:36:31.684085+00:00",
+    "audit_run_id": "run-184f40cc31cd4eadae4f033a1de25f8b",
+    "matching_control_target_status_pairs": 50,
+    "snapshot_ids": {
+      "cass-dev1": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b0-cass-dev1-20261213T101812Z",
+      "cass-dev2": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b0-cass-dev2-20261213T101812Z",
+      "cass-int3": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b0-cass-int3-20261213T101812Z"
+    },
+    "persistent_host_ids": {
+      "192.168.56.11": "9c135c68-011d-4d51-b7ab-4a7b5905f27a",
+      "192.168.56.12": "355ec476-ae89-4b41-bc93-ca5967da48fb",
+      "192.168.56.13": "50c4fa73-3a39-43c3-9d00-6096150e9101"
+    },
+    "manifest_sha256": "ab6491f6cf271100311b47c2817f1a3a7645947471debe18bcd538a173fb82bd"
+  },
+  "targets": {
+    "cass-dev1": {
+      "ip": "192.168.56.11",
+      "dc": "DC1"
+    },
+    "cass-dev2": {
+      "ip": "192.168.56.12",
+      "dc": "DC1"
+    },
+    "cass-int3": {
+      "ip": "192.168.56.13",
+      "dc": "DC2"
+    }
+  },
+  "pinned_versions": {
+    "cassandra": "4.0.19",
+    "java": "Temurin 8u472-b08"
+  },
+  "policy_candidate": "plans/hardening-20261213/target-policy.yml",
+  "policy_sha256": "40fe7e6e35726e716f4b73ba56a8c937ab571ef64e4ef06cf137b364ba029403",
+  "desired_files_sha256": {
+    "plans/hardening-20261213/desired/cass-dev1.yml": "1b4904234e16c1b7f369ff7f3e1c010e7f5a02b59826fb86cf4f35dfc34ee063",
+    "plans/hardening-20261213/desired/cass-dev2.yml": "84a8c895a22a5c24a2e59bbcdf0756632fd7ef824ff2d1a5481ea11d98d16dec",
+    "plans/hardening-20261213/desired/cass-int3.yml": "0bdbb0af844c0c89880c068e68caf4ff0110179117a45b192761e914babaafad"
+  },
+  "cql_template_sha256": "8550a885fc129b7fdc90b32b9e6c948526ebe325e240848f4c3302e7a8491575",
+  "phases": [
+    "Verify B0 restore and freeze source/input hashes",
+    "Prepare private credentials, CA/certs/keystores and system_auth replication",
+    "Review/render namespaced candidates, stop all three nodes and deploy strict auth/audit/TLS together",
+    "Bootstrap and verify replacement admin on all endpoints, create approved demo roles/grants/DC restrictions, disable vendor login",
+    "Repair/verify convergence; module checks and independent full AFTER",
+    "Controlled ROOT OFF fault on cass-dev1 for <=30 seconds, restore observed value, separate DRIFT/RESTORED audits"
+  ],
+  "secrets_outside_git": [
+    "bootstrap_login",
+    "lab_dba_password",
+    "app_reader_password",
+    "app_writer_password",
+    "disabled_vendor_password",
+    "store_password",
+    "CA private key",
+    "node/probe private keys"
+  ],
+  "required_approvals": [
+    "Policy approver and validity dates",
+    "Role/password/permission changes",
+    "Strict client and internode TLS with certificate verification",
+    "All-node downtime",
+    "Controlled logging fault and rollback"
+  ],
+  "known_limits": [
+    "Pinned Java/Cassandra are older than currently published patches; never claim current=true without evidence",
+    "Python threshold/update review not approved",
+    "Eight CIS Manual controls need human review",
+    "Generic cis_lab apply has no registered full execution backend"
+  ],
+  "rollback": "Stop all nodes, restore all three B0 disks using checkpoint manifest, select BEFORE inputs and verify topology/health. Keep original disks and all reports.",
+  "approval_required": true,
+  "approved": false,
+  "execution_ready": false,
+  "executable": false,
+  "policy_lifecycle_proposal": {
+    "approver": "Le Anh Quan / TV4 (repository owner)",
+    "approved_at": "Only record actual confirmation time after the owner approves",
+    "review_due": "2027-01-12",
+    "human_confirmation_pending": true
+  }
+}

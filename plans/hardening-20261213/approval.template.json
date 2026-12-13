@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "kind": "lab-hardening-approval-template",
+  "plan_id": "hardening-1d2073ecea3041c5bd35b60d6a856c95",
+  "plan_sha256": "9bc23843f80627940066a167c053999e3e8680409a0cede125dc00bae4f3a096",
+  "approved": false,
+  "approved_by": null,
+  "approved_at": null,
+  "approved_policy_sha256": "40fe7e6e35726e716f4b73ba56a8c937ab571ef64e4ef06cf137b364ba029403",
+  "authorized_phases": [],
+  "note": "INCOMPLETE TEMPLATE ONLY. No human approval recorded; not accepted by generic cis_lab apply."
+}

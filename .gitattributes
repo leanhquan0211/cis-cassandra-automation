@@ -1,0 +1,6 @@
+# These frozen audit inputs are bound by byte-level SHA256 in plan/acceptance
+# records. Preserve their original bytes on Windows and Linux checkouts.
+/inventories/azure.yml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/plans/hardening-20261213/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/plans/assessment-approval-20261213/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/policies/approved-lab-20261213.yml -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

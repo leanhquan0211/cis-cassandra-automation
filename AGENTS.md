@@ -29,6 +29,9 @@ Mỗi Agent chỉ được phép tạo, chỉnh sửa và xóa các file nằm t
   `cis_lab/contracts.py`, `cis_lab/assessment.py`; thay đổi contract phải phối hợp
   với TV3 và các module sử dụng nó. TV3 phụ trách role xuất dictionary tại
   `ansible/roles/access_policy/` cùng vùng policy/access hiện có.
+* `cis_lab/presentation.py` là phần hiển thị dùng chung của runner và báo cáo;
+  TV1/TV3 phối hợp khi sửa. Màu không được thay trạng thái kết quả, A/M hoặc
+  scope. Đợt tích hợp hiện tại được phép đồng bộ terminal/HTML/PDF và kiểm thử.
 * `README.md`, `docs/`, `inventories/`, các tệp requirements, kiểm thử tích hợp
   tại `tests/` và phần chuẩn bị audit dùng chung cần được chủ repository điều
   phối, có người phụ trách liên quan rà soát; không tự nhận quyền sở hữu các tệp này.
@@ -50,10 +53,18 @@ Mỗi Agent chỉ được phép tạo, chỉnh sửa và xóa các file nằm t
 
 Khi một Agent viết Ansible role hoặc script khắc phục (Remediation/Apply), Agent chỉ được xuất ra một Dictionary các khóa thuộc namespace của mình:
 
-* **TV1 sở hữu:** `cluster_name`, `seed_provider`, `data_file_directories`, `commitlog_directory`, `saved_caches_directory`.
+* **TV1 sở hữu:** `cluster_name`, `seed_provider`, `data_file_directories`, `commitlog_directory`, `saved_caches_directory`, `endpoint_snitch`, `allocate_tokens_for_local_replication_factor`.
 * **TV2 sở hữu:** `authenticator`, `authorizer`, `role_manager`.
 * **TV3 sở hữu:** `listen_address` hoặc `listen_interface`, `network_authorizer`, `rpc_address`.
 * **TV4 sở hữu:** `audit_logging_options`, `server_encryption_options`, `client_encryption_options`.
+
+Hai khóa topology `endpoint_snitch` và `allocate_tokens_for_local_replication_factor`
+được bổ sung trong đợt tích hợp để dựng cụm mới hai DC trước audit. Playbook
+`ansible/cluster-configure.yml` ghép dictionary TV1/TV3; chỉ dùng khi dịch vụ
+chưa chạy và thư mục dữ liệu còn trống. `ansible/cluster-start.yml` khởi động
+cụm mới sau khi người vận hành xem cấu hình. Không dùng các playbook này để
+đổi DC, reset hoặc sửa cụm đã có dữ liệu. Inventory dùng chung của Azure là
+`inventories/azure.yml`; private key và credential tiếp tục nằm ngoài Git.
 
 > **Cơ chế ghép:** File `config/render.py` (do TV1 quản lý) sẽ làm nhiệm vụ nạp các dictionary trên và merge an toàn vào file `cassandra.yaml` gốc. Nếu Agent của TV4 ghi đè vào `authenticator` hoặc Agent của TV2 sửa `audit_logging_options`, bộ merge sẽ từ chối và báo lỗi vi phạm phân quyền.
 
@@ -109,6 +120,17 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
 3. **Tường lửa (Cloud Security Group):**
    * Chỉ mở cổng `22` (SSH), `7000` (Inter-node cluster), `9042` (CQL transport) **trong nội bộ dải VPC**.
    * **CẤM** mở cổng `7000` và `9042` ra Internet công cộng (`0.0.0.0/0`).
+   * **Ngoại lệ được chủ repository/TV4 duyệt ngày 13/12/2026:** cho phép SSH
+     từ đúng IP public hiện tại của laptop chủ repository (`/32`) vào riêng
+     `ctrl-dev`, qua rule `AllowOwnerSSH` trên `nsg-cis-controller`. Không mở
+     SSH cho mọi nguồn hoặc public SSH vào ba node. Khi IP laptop thay đổi,
+     cập nhật nguồn của rule hiện có, không tự mở rộng CIDR. Khóa quản trị giữ
+     riêng; thành viên khác cần tài khoản, khóa và quyền truy cập riêng.
+   * Theo yêu cầu bàn giao của chủ repository trong phiên tích hợp này, có thể
+     chuẩn bị truy cập controller cho TV1–TV4 bằng tài khoản/khóa riêng và từng
+     IP public `/32` được chủ repository xác nhận. Rule riêng `AllowTV1SSH`...
+     chỉ tới TCP 22 của controller, không thay `AllowOwnerSSH`, không mở public
+     SSH trên node. Chưa cấp truy cập thật khi chưa có public key và IP cụ thể.
 
 ---
 
@@ -123,6 +145,12 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
    * Node Cassandra bắt buộc dùng **Cassandra 4.0.19** và **Java 8 (Temurin 8u472)**. Không tự ý nâng cấp lên Cassandra 5.x hoặc Java 11/17 vì sẽ gây sai lệch baseline CIS v1.3.0.
 4. **CẤM Tự động Apply mà không có Plan & Approval:**
    * Các thay đổi nhạy cảm (đổi pass, thu hồi superuser, bật TLS) bắt buộc phải qua chu trình: `audit` $\rightarrow$ sinh `plan.json` $\rightarrow$ xác nhận `approval.json` $\rightarrow$ `apply`.
+   * Ngoại lệ riêng trong phiên tích hợp ngày 13/12/2026: chủ repository/TV4
+     yêu cầu chạy đến AFTER trước khi push và cho phép bỏ bước phê duyệt riêng
+     tại mục 5.4 cho lượt này. Được triển khai hardening trên đúng ba node lab
+     theo kế hoạch đã chuẩn bị, giữ B0 và ghi nhật ký. Đây không phải phê duyệt
+     nội dung policy/Manual, không cho phép bỏ xác minh TLS, nâng phiên bản,
+     sửa main hoặc tự cấp quyền cho các lượt sau. Không tạo approval giả.
 5. **CẤM Commit trực tiếp lên nhánh `main`:**
    * Agent luôn làm việc trên nhánh tính năng của thành viên:
      * TV1: `feature/platform`
@@ -174,7 +202,16 @@ Hạ tầng tích hợp đã tạo trên Azure ngày 13/12/2026, xem `docs/AZURE
 Các quy tắc dùng chung vẫn áp dụng; không tự sửa/dừng các lab khác trong cùng
 subscription. Nhóm riêng là `rg-cis-audit-20261213`. Controller dùng dải private
 192.168.57.0/24, ba node Cassandra dùng 192.168.56.0/24, nối VNet peering do quota
-không đủ bốn VM trong một vùng. Chưa áp dụng hardening CIS lên các VM mới.
+không đủ bốn VM trong một vùng. Đã thử hardening và full AFTER theo ngoại lệ
+chủ repository cấp trong phiên này; xem `docs/LIVE-VALIDATION-2026-12-13.md`.
+
+B0 `B0-20261213T101812Z` đã được tạo và kiểm chứng khôi phục cả ba node ngày
+13/12/2026; xem `docs/CHECKPOINT-B0-2026-12-13.md`. Disk gốc vẫn giữ lại; node
+hiện chạy trên disk được tạo từ snapshot B0 và đã hardening. Chưa có B1;
+chủ repository sau đó đã duyệt policy và tiêu chí, lưu receipt riêng. Lượt full
+sau duyệt có 41 PASS, 9 NEEDS_REVIEW; ba mã 1.2/1.3/1.4 còn thiếu căn cứ cập nhật
+hoặc ngưỡng Python, không được tự ép PASS. Ngoại lệ lượt thử không cấp quyền thay đổi
+VM cho thành viên hoặc cho các lượt sau.
 
 * Một tài khoản AWS sở hữu tài nguyên không có nghĩa dùng chung root AWS, MFA,
   access key hay private key SSH. Cấp danh tính/quyền phù hợp cho từng người.
@@ -195,6 +232,39 @@ không đủ bốn VM trong một vùng. Chưa áp dụng hardening CIS lên cá
   đây là quy tắc phối hợp, chưa phải một dịch vụ khóa lab được code tự cưỡng chế.
 * Mỗi lần chạy dùng thư mục kết quả mới, có mã lần chạy riêng. Không ghi đè kết
   quả của người khác. Lượt full là một lần chạy riêng, không ghép bốn kết quả riêng.
+
+### 7.1. Quy tắc bàn giao và giữ ổn định lab
+
+* Tài liệu bắt đầu của thành viên là `docs/TEAM-HANDOVER.md`. Phạm vi bắt buộc
+  vẫn theo mục 1, 6 và 8 của AGENTS.md; tài liệu bàn giao không tự cấp quyền
+  sửa xuyên module hoặc thay đổi VM.
+* Chủ repository công bố commit tích hợp đã chốt cùng inventory/topology và
+  policy dùng đối chiếu. Checkout nghiệm thu của mỗi người giữ nguyên commit;
+  sửa lỗi trên checkout/nhánh riêng rồi báo người điều phối tích hợp, không
+  chỉnh trực tiếp checkout của người khác hoặc tự đẩy vào main.
+* Mỗi người có Linux user, home, khóa laptop → controller, khóa controller →
+  node và venv riêng. Không phát khóa quản trị owner hoặc sao chép khóa riêng
+  cho nhau. Inventory cá nhân chỉ thay SSH identity, giữ topology theo bản chung.
+* Collector hiện cần sudo không tương tác để chạy Python trên node. Quyền đó
+  tương đương quyền root, chưa có sandbox chỉ cho đọc. Cấp quyền audit live là
+  một quyết định cấp quyền cao của chủ lab; tài khoản trên controller mặc định
+  không có sudo. Không mô tả các quy tắc phối hợp là rào chắn kỹ thuật tuyệt đối.
+* Trạng thái lab do người điều phối công bố: READ_ONLY (audit được cấp quyền),
+  CHANGE (một người thay đổi theo kế hoạch), CHECKPOINT/RESTORE (dừng audit và
+  mọi thay đổi). Đăng ký trước qua kênh nhóm và ghi nhật ký, bàn giao lại rõ
+  trạng thái dịch vụ/credential/topology. Đây là khóa theo quy trình, chưa có
+  dịch vụ lock hoặc lệnh tự cưỡng chế trong code.
+* Cần checkpoint B0 và hồ sơ kiểm chứng khôi phục trước các lượt hardening
+  dùng để diễn lại từ đầu; B1 lưu sau khi đã xác nhận cấu hình tốt. Chụp/khôi
+  phục đủ ba node theo cùng bộ, không để node baseline cũ nhập cụm mới còn chạy.
+  Snapshot chưa tạo hoặc chưa thử restore phải được ghi rõ, không tự đánh dấu
+  đã có khả năng rollback được kiểm chứng.
+* Quyền SSH đọc dự án không đồng nghĩa được restart, đổi role/password/TLS,
+  chạy fault injection, dừng VM hoặc restore disk. Các việc đó có lượt thay đổi
+  riêng; thay đổi nhạy cảm tiếp tục cần audit → plan → approval → apply.
+* Kết quả bàn giao ghi người chạy thực tế, commit/working-tree hash, policy và
+  topology, lệnh, thời gian, run ID, phạm vi node, phát hiện và giới hạn. Trường
+  owner trong JSON là chủ tiêu chí, không phải danh tính người thực thi.
 
 ## 8. Giao task cho Agent sau khi đã tích hợp
 
@@ -223,3 +293,75 @@ Tài liệu đọc kèm:
 * [Ma trận yêu cầu và phép kiểm tra CIS](docs/CIS-CONTROLS.md).
 * [Luồng kiểm thử trên lab dùng chung](docs/SHARED-LAB.md).
 * [Chuẩn bị môi trường và lệnh audit](docs/INTEGRATION.md).
+* [Bàn giao, truy cập cá nhân và checkpoint](docs/TEAM-HANDOVER.md).
+
+## 9. Yêu cầu bắt buộc khi nhận bản bàn giao, demo và báo cáo
+
+Chủ repository yêu cầu các thành viên tự nghiệm thu phần được giao từ bản tích
+hợp; Agent của thành viên phải thực hiện theo trình tự dưới đây. Bản nguồn là
+`integration/full-audit`, mốc chốt là tag `handover/2026-12-13`; lấy full commit
+hash sau fetch và ghi vào hồ sơ, không tự di chuyển/ghi đè tag bàn giao.
+
+### 9.1. Đọc và trình bày trước khi thao tác
+
+1. Xác định đang hỗ trợ TV nào, nhánh nào và phạm vi ở mục 1/6. Nếu chưa rõ thì
+   hỏi đúng thông tin còn thiếu; không tự nhận quyền tích hợp của chủ repository.
+2. Đọc hết AGENTS, `docs/TEAM-HANDOVER.md`, README, ma trận CIS, trạng thái live
+   và các tài liệu/code/test liên quan trước khi chạy lệnh hoặc sửa file.
+3. Trình bày bằng tiếng Việt cho thành viên: mục tiêu đồ án; controller + ba
+   node; AFTER/B0/B1 hiện có; mã tiêu chí và file được giao; luồng collector →
+   evaluator → policy → kết quả; A/M và scope; việc đã kiểm chứng/còn thiếu;
+   lộ trình audit, sửa, demo, báo cáo và các việc cần lượt thay đổi.
+4. Sau giải thích, tiến hành phần đã được giao/quyền đã cấp; không hỏi lại quyền
+   cho đọc/offline hoặc quyền đã xác nhận. Thiếu truy cập/lịch CHANGE thì nêu
+   chính xác và tiếp tục phần độc lập, không tự mở rộng quyền hoặc làm thay VM.
+
+### 9.2. Nhánh riêng, nghiệm thu và sửa lỗi
+
+* Fetch mốc bàn giao, merge commit đó vào nhánh cá nhân sau khi giữ an toàn công
+  việc chưa lưu. Không reset/clean, force-push, lấy toàn bộ ours/theirs để né
+  xung đột hoặc chỉnh checkout của người khác. Nhánh TV1 hiện có tiếp tục giữ.
+* Mỗi người đọc hiểu và chạy test/audit module của mình trên đủ phạm vi. Phân
+  biệt fixture/mock với VM thật; ghi HEAD thực tế sau merge và working-tree
+  hash khi dirty. Không vừa đổi code/policy vừa thu thập một lượt nghiệm thu.
+* Phát hiện sai phải phân loại lỗi code / cấu hình / thiếu policy / thu thập,
+  giữ run và bằng chứng. Sửa đúng vùng sở hữu trên nhánh cá nhân, kiểm tra liên
+  quan, commit/push nhánh cá nhân và gửi commit/PR cho owner tích hợp. Lỗi ngoài
+  quyền báo owner cùng cách tái hiện; không tự sửa chéo.
+* Không coi trạng thái REVIEW là lỗi phải sửa cho xanh. 1.2/1.3/1.4 phải có căn
+  cứ cập nhật/ngưỡng phù hợp; không tự nâng bản khóa, giả approver/current=true,
+  dùng fixture policy live hoặc đổi JSON kết quả. Manual giữ nhãn M; PASS của
+  điều kiện đã code không chứng minh mọi phần thủ tục con người đã tự động hóa.
+* Truy cập SSH/CQL/sudo phải được owner cấp phù hợp; quyền đọc code không tự
+  cấp root/superuser hoặc quyền thay đổi lab. Áp dụng đúng mục 5/7 cho VM.
+
+### 9.3. Demo và báo cáo bắt buộc theo phần được giao
+
+* Chuẩn bị kịch bản, quay video giải thích yêu cầu CIS, code thu thập/đánh giá,
+  input và phạm vi, BEFORE/AFTER phù hợp, tình huống sai/lỗi thu thập được phép,
+  khôi phục và kết quả cuối. Không giả live bằng fixture hoặc đọc báo cáo cũ;
+  đoạn lưu sẵn/thao tác người khác phải nói rõ. Không cần tạo lỗi nguy hiểm chỉ
+  để có cảnh quay; ghi giới hạn khi kịch bản không phù hợp hoặc chưa được duyệt.
+* Restore/hardening/fault injection có lượt chung riêng và người được chỉ định.
+  Có thể triển khai hardening tích hợp một lượt, từng người trình bày phần mình;
+  không tự nhận có bốn apply độc lập hoặc chạy chồng trên cụm dùng chung.
+* Viết báo cáo cá nhân ở vùng sở hữu dưới đây, làm nguồn tổng hợp báo cáo chung;
+  đọc hướng dẫn cấu trúc trong TEAM-HANDOVER. Không tự sửa báo cáo chung/Word
+  cuối hoặc thêm quy định phân công vào README. Video/evidence lớn để ngoài Git,
+  gửi qua kênh nhóm và dẫn tên/link, run ID, đoạn video tương ứng trong báo cáo.
+
+| Thành viên | Vị trí báo cáo Markdown cá nhân được giao |
+| --- | --- |
+| TV1 | `bootstrap/handover/TV1.md` |
+| TV2 | `checks/auth/handover/TV2.md` |
+| TV3 | `checks/access/handover/TV3.md` |
+| TV4 | `checks/observability_tls/handover/TV4.md` |
+
+* Đầu ra gửi lại: nhánh + commit/PR, báo cáo, video, run/evidence được phép chia
+  sẻ, lệnh/hash/phạm vi, nhận xét Manual/ngoại lệ và trạng thái lab đã trả lại.
+  Owner review/tích hợp rồi chạy full riêng; không ghép bốn kết quả module.
+* Không tự đặt hạn nộp, thời lượng video, tỷ lệ điểm hoặc tick việc chưa làm.
+  Agent phải báo rõ phần hoàn tất, phần chờ quyền/đầu vào/lịch và việc còn lại.
+
+Phụ lục lệnh cấp truy cập/snapshot dành cho owner hoặc người được chỉ định nằm
+ở `docs/LAB-ADMIN.md`; đó không phải danh sách lệnh thành viên tự chạy khi nhận việc.

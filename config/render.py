@@ -11,7 +11,8 @@ import yaml
 
 NAMESPACE_OWNERSHIP = {
     **dict.fromkeys(("cluster_name", "seed_provider", "data_file_directories",
-                     "commitlog_directory", "saved_caches_directory"), "TV1"),
+                     "commitlog_directory", "saved_caches_directory",
+                     "endpoint_snitch", "allocate_tokens_for_local_replication_factor"), "TV1"),
     **dict.fromkeys(("authenticator", "authorizer", "role_manager"), "TV2"),
     **dict.fromkeys(("listen_address", "listen_interface", "network_authorizer",
                      "rpc_address"), "TV3"),

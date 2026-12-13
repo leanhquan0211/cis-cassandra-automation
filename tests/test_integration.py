@@ -13,6 +13,21 @@ from checks.auth.checker import run_all_checks
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_topology_renderer_preserves_security_namespaces():
+    from config.render import merge_cassandra_yaml
+    base = {"authenticator": "AllowAllAuthenticator",
+            "server_encryption_options": {"internode_encryption": "none"},
+            "client_encryption_options": {"enabled": False}}
+    merged = merge_cassandra_yaml(base, {
+        "endpoint_snitch": "GossipingPropertyFileSnitch",
+        "allocate_tokens_for_local_replication_factor": 1}, "TV1")
+    assert all(merged[key] == value for key, value in base.items())
+    assert merged["endpoint_snitch"] == "GossipingPropertyFileSnitch"
+    for owner in ("TV2", "TV3", "TV4"):
+        with pytest.raises(PermissionError):
+            merge_cassandra_yaml(base, {"endpoint_snitch": "SimpleSnitch"}, owner)
+
+
 def audit(tmp_path, policy, fixture, modules=None):
     policy_path, facts = tmp_path / "policy.yml", tmp_path / "facts.json"
     policy_path.write_text(yaml.safe_dump(policy))
@@ -57,6 +72,32 @@ def test_unapproved_policy_never_creates_pass(tmp_path, full_policy, full_fixtur
     code, out, rows = audit(tmp_path, full_policy, full_fixture)
     assert code == 3
     assert not any(r["status"] == "PASS" for r in rows)
+
+
+def test_pending_policy_cannot_hide_datacenter_collection_error(tmp_path, full_policy, full_fixture):
+    full_policy["approved_by"] = None
+    for node in full_fixture["nodes"].values():
+        node["access_snapshot"]["datacenter"]["cass-dev2"] = {"error": "SSH_FAILED"}
+    code, _, rows = audit(tmp_path, full_policy, full_fixture)
+    assert code == 2
+    assert next(row for row in rows if row["control_id"] == "3.6")["status"] == "ERROR"
+
+
+def test_live_probe_error_has_saved_safe_evidence(tmp_path, full_policy, full_fixture, monkeypatch):
+    policy = tmp_path / "policy.yml"
+    policy.write_text(yaml.safe_dump(full_policy))
+    facts = full_fixture["nodes"]
+    observed = {name: node["assessment"] for name, node in facts.items()}
+    observed["cass-dev1"]["audit_event"] = {"error": "FileNotFoundError"}
+    monkeypatch.setattr(cli, "collect_nodes", lambda *args: facts)
+    monkeypatch.setattr("cis_lab.assessment.collect_assessment", lambda *args: observed)
+    out = tmp_path / "live-error"
+    with patch("subprocess.run", side_effect=AssertionError("No actual SSH in regression test")):
+        code = cli.main(["audit", "--inventory", str(ROOT / "inventories/dev.yml"),
+                         "--policy", str(policy), "--modules", "observability_tls", "--out", str(out)])
+    assert code == 2
+    evidence = json.loads((out / "evidence/cass-dev1-audit_event.json").read_text())
+    assert evidence == {"error": "FileNotFoundError"}
 
 
 def test_missing_observation_errors_without_network(tmp_path, full_policy, full_fixture):

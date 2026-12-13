@@ -1,0 +1,88 @@
+---
+# Task list included by configure/start; every node passes before any writes/start.
+- name: Require explicit fresh-cluster operation and complete inventory
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+      - cluster_operation_confirmed | default(false) | bool
+      - ansible_play_hosts_all | sort == groups['cassandra_nodes'] | sort
+      - groups['cassandra_nodes'] | length == 3
+      - cluster_seed_hosts | length > 0
+      - cluster_seed_hosts | difference(groups['cassandra_nodes']) | length == 0
+      - ansible_host in ansible_facts.all_ipv4_addresses
+      - ansible_facts.distribution == 'Ubuntu'
+      - ansible_facts.distribution_version == '22.04'
+      - datacenter is match('^[A-Za-z0-9_]+$')
+      - rack is match('^[A-Za-z0-9_]+$')
+    fail_msg: Use all three fresh lab nodes, correct IP/DC/rack and explicit confirmation. Check mode is unsupported.
+
+- name: Read service state without starting or stopping anything
+  ansible.builtin.service_facts:
+
+- name: Verify pinned Temurin before configuring or starting the cluster
+  ansible.builtin.command:
+    argv: [/opt/temurin8/bin/java, '-version']
+  register: cluster_java_version
+  changed_when: false
+  failed_when: cluster_java_version.rc != 0 or '1.8.0_472' not in cluster_java_version.stderr or 'Temurin' not in cluster_java_version.stderr
+
+- name: Verify pinned Cassandra without starting the service
+  ansible.builtin.command:
+    argv: [/opt/cassandra/bin/cassandra, '-v']
+  environment:
+    JAVA_HOME: /opt/temurin8
+  register: cluster_cassandra_version
+  changed_when: false
+  failed_when: cluster_cassandra_version.rc != 0 or cluster_cassandra_version.stdout | trim != '4.0.19'
+
+- name: Refuse a running or missing Cassandra service
+  ansible.builtin.assert:
+    that:
+      - "'cassandra.service' in ansible_facts.services"
+      - ansible_facts.services['cassandra.service'].state in ['stopped', 'inactive']
+    fail_msg: Install the platform first. This playbook cannot reconfigure a running cluster.
+
+- name: Check all data locations including stock fallback directories
+  ansible.builtin.find:
+    paths:
+      - /var/lib/cassandra/data
+      - /var/lib/cassandra/commitlog
+      - /var/lib/cassandra/saved_caches
+      - /var/lib/cassandra/hints
+      - /var/lib/cassandra/cdc_raw
+      - /opt/apache-cassandra-4.0.19/data/hints
+      - /opt/apache-cassandra-4.0.19/data/cdc_raw
+    file_type: any
+    hidden: true
+    recurse: false
+  register: cluster_storage
+
+- name: Refuse to reset nodes containing data
+  ansible.builtin.assert:
+    that:
+      - cluster_storage.matched == 0
+      - cluster_storage.skipped_paths | default({}) | length == 0
+    fail_msg: Node is not an empty fresh installation. Do not delete data; inspect its state manually.
+
+- name: Read current configuration privately
+  ansible.builtin.slurp:
+    src: /etc/cassandra/cassandra.yaml
+  register: cluster_current_yaml
+  no_log: true
+
+- name: Preserve the untouched security baseline before CIS audit
+  vars:
+    current: '{{ cluster_current_yaml.content | b64decode | from_yaml }}'
+  ansible.builtin.assert:
+    that:
+      - current.authenticator == 'AllowAllAuthenticator'
+      - current.authorizer == 'AllowAllAuthorizer'
+      - current.network_authorizer == 'AllowAllNetworkAuthorizer'
+      - not (current.audit_logging_options.enabled | default(false) | bool)
+      - current.server_encryption_options.internode_encryption == 'none'
+      - not (current.client_encryption_options.enabled | bool)
+      - current.data_file_directories == ['/var/lib/cassandra/data']
+      - current.commitlog_directory == '/var/lib/cassandra/commitlog'
+      - current.saved_caches_directory == '/var/lib/cassandra/saved_caches'
+    fail_msg: Existing security/storage configuration differs from the initial lab baseline. Review it before proceeding.
+  no_log: true

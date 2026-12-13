@@ -28,6 +28,8 @@ secrets/
 
 # Assessment runs and runtime artifacts
 artifacts/run*
+artifacts/comparison*/
+artifacts/source-sync-*.tar.gz
 artifacts/*.json
 artifacts/*.html
 !artifacts/.gitkeep

@@ -33,6 +33,35 @@ def test_missing_peer_material_is_incomplete():
     assert probe.tls_peers({}, {}, {})["complete"] is False
 
 
+def test_audit_viewer_uses_distribution_tools_path_and_fresh_marker():
+    @contextmanager
+    def session(*args):
+        yield SimpleNamespace(execute=lambda query, **kwargs: [])
+
+    def viewer(argv, **kwargs):
+        assert argv[0] == "/opt/cassandra/tools/bin/auditlogviewer"
+        # Viewer output remains private; only a matching fresh marker is returned.
+        kwargs["stdout"].write("LIST_ROLES operation: LIST ROLES /* cis-audit-fresh */\n")
+        return SimpleNamespace(returncode=0)
+
+    config = {"audit_logging_options": {"enabled": True, "logger": {"class_name": "BinAuditLogger"}}}
+    with patch.object(probe, "cql_session", session), patch.object(probe.uuid, "uuid4", return_value=SimpleNamespace(hex="fresh")), \
+            patch.object(probe.subprocess, "run", side_effect=viewer):
+        result = probe.audit_event({}, config, {})
+    assert result["event_verified"] is True
+
+
+def test_audit_viewer_failure_is_not_treated_as_verified():
+    @contextmanager
+    def session(*args):
+        yield SimpleNamespace(execute=lambda query, **kwargs: [])
+
+    config = {"audit_logging_options": {"enabled": True, "logger": {"class_name": "BinAuditLogger"}}}
+    with patch.object(probe, "cql_session", session), patch.object(probe.subprocess, "run", side_effect=FileNotFoundError):
+        with pytest.raises(FileNotFoundError):
+            probe.audit_event({}, config, {})
+
+
 @pytest.mark.parametrize("reply,expected", [(b"", "REJECTED"), (b"\x84\x00", "ACCEPTED")])
 def test_plaintext_test_uses_native_options_and_requires_tls_login(reply, expected):
     @contextmanager

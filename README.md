@@ -5,7 +5,9 @@ Apache Cassandra 4.0 Benchmark v1.3.0** và policy của lab, lập kế hoạch
 để rà soát và xuất báo cáo JSON/HTML/PDF.
 
 Nhánh `integration/full-audit` có bộ kiểm tra cho **20 mã tiêu chí**. Bản tích hợp
-đã được kiểm thử bằng dữ liệu giả lập; vẫn cần nghiệm thu trên cụm cloud thật.
+đã được kiểm thử bằng dữ liệu giả lập và chạy BEFORE/AFTER trên cụm Azure thật.
+Còn phải hoàn thiện căn cứ phiên bản/ngưỡng cho 1.2, 1.3, 1.4 trước khi kết luận toàn bộ đạt;
+xem [hồ sơ kiểm chứng live](docs/LIVE-VALIDATION-2026-12-13.md).
 Một số điều kiện policy của dự án chặt hơn thủ tục audit CIS, được ghi riêng
 trong [ma trận tiêu chí](docs/CIS-CONTROLS.md).
 
@@ -44,6 +46,9 @@ Audit không sửa cấu hình/quyền/mật khẩu, không cài gói hoặc res
 Lệnh `apply` chung hiện từ chối thực thi vì chưa có bộ thực thi khắc phục chung
 được duyệt; `--dry-run` chỉ kiểm tra hồ sơ. Các role auth/access/TLS xuất cấu hình
 ứng viên, không tự bật bảo mật trên hệ thống đang chạy.
+
+Đợt thử lab có [recipe hardening riêng](docs/LIVE-VALIDATION-2026-12-13.md)
+cho ba node và kế hoạch cụ thể; recipe đó tách biệt với lệnh apply chung.
 
 ## Phạm vi đánh giá
 
@@ -137,5 +142,10 @@ nhau thành một báo cáo tuân thủ và không coi dữ liệu giả lập l
 * [Ma trận yêu cầu CIS và cách kiểm chứng](docs/CIS-CONTROLS.md).
 * [Mô hình cloud dùng chung và luồng kiểm thử](docs/SHARED-LAB.md).
 * [Lab Azure đã tạo và lộ trình audit trước/sau](docs/AZURE-LAB.md).
+* [Kịch bản demo, khôi phục lab và màu trạng thái](docs/DEMO.md).
+* [Hướng dẫn nhận bàn giao lab dùng chung](docs/TEAM-HANDOVER.md).
+* [Checkpoint B0 đã kiểm chứng](docs/CHECKPOINT-B0-2026-12-13.md).
+* [Kế hoạch hardening và hồ sơ triển khai](docs/HARDENING-PLAN.md).
+* [Hồ sơ kiểm chứng BEFORE/AFTER và owner duyệt](docs/LIVE-VALIDATION-2026-12-13.md).
 * [Chuẩn bị môi trường, credential và lệnh chạy](docs/INTEGRATION.md).
 * [Phân công, giao task và quy tắc cộng tác](AGENTS.md).
