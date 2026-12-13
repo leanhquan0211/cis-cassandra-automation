@@ -1,62 +1,30 @@
 ---
-# ==============================================================================
-# Ansible Tasks for Observability & TLS Role
-# Owner: TV4 (Lê Anh Quân)
-# Controls:
-#   - 4.1: Ensure logging is enabled (Logback)
-#   - 4.2: Ensure auditing is enabled (BinAuditLogger)
-#   - 5.1: Inter-node Encryption
-#   - 5.2: Client Encryption
-# ==============================================================================
-
-# ------------------------------------------------------------------------------
-# 4.1 Remediation: Logging Enabled (Logback XML)
-# ------------------------------------------------------------------------------
-- name: "[TV4 - 4.1] Đảm bảo cấu hình ROOT log level là INFO trong logback.xml"
-  replace:
-    path: "{{ observability_tls.logging.config_file | default('/etc/cassandra/logback.xml') }}"
-    regexp: '<root level="OFF">'
-    replace: '<root level="INFO">'
-  tags: [cis_4_1, logging]
-
-# ------------------------------------------------------------------------------
-# 4.2 Remediation: Audit Logging Enabled (BinAuditLogger)
-# ------------------------------------------------------------------------------
-- name: "[TV4 - 4.2] Tạo thư mục lưu trữ audit log riêng biệt"
-  file:
-    path: "{{ observability_tls.audit.audit_logs_dir | default('/var/log/cassandra/audit') }}"
+# TV4 exports its namespace. No appending YAML, TLS activation or restart.
+- name: Create private desired-state directory
+  ansible.builtin.file:
+    path: /etc/cis-lab/desired
     state: directory
-    owner: "{{ platform.dedicated_user | default('cassandra') }}"
-    group: "{{ platform.dedicated_group | default('cassandra') }}"
-    mode: '0750'
-  tags: [cis_4_2, audit]
-
-- name: "[TV4 - 4.2] Kích hoạt BinAuditLogger trong cassandra.yaml"
-  blockinfile:
-    path: /etc/cassandra/cassandra.yaml
-    marker: "# {mark} ANSIBLE MANAGED BLOCK: TV4 AUDIT LOGGING"
-    block: |
-      audit_logging_options:
-        enabled: true
-        logger:
-          class_name: BinAuditLogger
-        audit_logs_dir: /var/log/cassandra/audit
-        roll_cycle: HOURLY
-        block: true
-        max_queue_weight: 268435456
-        max_log_size: 536870912
-        included_categories: "AUTH,DCL,DDL"
-  notify: restart cassandra
-  tags: [cis_4_2, audit]
-
-# ------------------------------------------------------------------------------
-# 5.1 & 5.2 Preparation: Thư mục TLS & Chứng chỉ
-# ------------------------------------------------------------------------------
-- name: "[TV4 - 5.1 & 5.2] Đảm bảo thư mục lưu trữ chứng chỉ TLS tồn tại và an toàn"
-  file:
-    path: "{{ cassandra_tls_dir | default('/etc/cassandra/tls') }}"
-    state: directory
-    owner: "{{ platform.dedicated_user | default('cassandra') }}"
-    group: "{{ platform.dedicated_group | default('cassandra') }}"
+    owner: root
+    group: root
     mode: '0700'
-  tags: [cis_5_1, cis_5_2, tls]
+
+- name: Validate externally supplied TV4 TLS mapping
+  ansible.builtin.assert:
+    that:
+      - tv4_tls_desired | default({}) is mapping
+      - tv4_tls_desired | default({}) | list | difference(['server_encryption_options', 'client_encryption_options']) | length == 0
+    quiet: true
+  no_log: true
+
+- name: Export TV4-owned audit and optional TLS candidate values
+  ansible.builtin.copy:
+    content: "{{ {'TV4': {'audit_logging_options': (observability_tls.audit | combine({'logger': {'class_name': observability_tls.audit.logger}}))} | combine(tv4_tls_desired | default({}))} | to_nice_yaml }}"
+    dest: /etc/cis-lab/desired/observability_tls.yml
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Explain TV4 remediation boundary
+  ansible.builtin.debug:
+    msg: Candidate values only. Logback changes, certificates, TLS rollout and restart require a reviewed plan and approved backend.

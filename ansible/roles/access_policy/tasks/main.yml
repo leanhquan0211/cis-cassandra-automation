@@ -1,0 +1,23 @@
+---
+- name: Require an explicitly reviewed TV3 network dictionary
+  ansible.builtin.assert:
+    that:
+      - tv3_desired_config is defined
+      - tv3_desired_config is mapping
+      - tv3_desired_config | list | difference(['listen_address', 'listen_interface', 'rpc_address', 'network_authorizer']) | length == 0
+
+- name: Create private desired-state directory
+  ansible.builtin.file:
+    path: /etc/cis-lab/desired
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Export TV3 network candidate without changing live interfaces
+  ansible.builtin.copy:
+    content: "{{ {'TV3': tv3_desired_config} | to_nice_yaml }}"
+    dest: /etc/cis-lab/desired/access_policy.yml
+    owner: root
+    group: root
+    mode: '0600'

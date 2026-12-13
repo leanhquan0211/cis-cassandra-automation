@@ -13,6 +13,7 @@ import importlib
 import inspect
 import json
 import math
+import os
 from pathlib import Path
 import re
 import sys
@@ -25,6 +26,7 @@ import yaml
 from checks.platform.checker import redact, run_all_checks
 from checks.platform.collector import collect_ssh
 from config.render import atomic_write, load_mapping
+from cis_lab.contracts import control_scope
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = {
@@ -137,9 +139,9 @@ def validate_results(results):
         metadata = CONTROL_METADATA.get(row["control_id"])
         if metadata is None or (row["owner"], row["cis_status"]) != metadata[1:]:
             raise RunnerError("Result owner or CIS label does not match assigned control")
-        if row["scope"] != ("cluster" if row["control_id"] == "5.1" else "node"):
+        if row["scope"] != control_scope(row["control_id"]):
             raise RunnerError("Result scope does not match assigned control")
-        key = row["target"], row["control_id"]
+        key = row["scope"], row["target"], row["control_id"]
         if key in seen:
             raise ValueError("Duplicate control for target")
         seen.add(key)
@@ -241,7 +243,7 @@ def collect_nodes(args, policy):
         if not become_password or any(c in become_password for c in "\r\n\0"):
             raise RunnerError("Sudo password must be a nonempty single line")
     for name, values in nodes.items():
-        collected[name] = collect_ssh(values.get("ansible_host", name), configurations[name],
+        collected[name] = collect_ssh(name if ssh_config else values.get("ansible_host", name), configurations[name],
                                          user=values["ansible_user"], port=values.get("ansible_port", 22),
                                          identity=values.get("ansible_ssh_private_key_file"),
                                          become=args.become, ssh_config=ssh_config,
@@ -253,9 +255,9 @@ def placeholder(module, control, target, run_id, policy_ref, status, reason):
     owner, controls = REGISTRY[module]
     return {"schema_version": "1.0", "run_id": run_id, "timestamp_utc": utcnow(),
             "control_id": control, "owner": owner, "cis_status": controls[control],
-            "scope": "cluster" if control == "5.1" else "node", "target": target,
+            "scope": control_scope(control), "target": target,
             "status": status, "actual": None, "expected": "Implemented module collector/evaluator",
-            "evidence": "", "policy_ref": policy_ref, "reason": reason, "duration_ms": 0.0}
+            "evidence": "No compliance observation: " + reason, "policy_ref": policy_ref, "reason": reason, "duration_ms": 0.0}
 
 
 def dispatch(module, target, policy, facts, run_id, policy_ref, fixture_mode):
@@ -279,8 +281,13 @@ def dispatch(module, target, policy, facts, run_id, policy_ref, fixture_mode):
     try:
         params = inspect.signature(function).parameters
         kwargs = {}
+        if fixture_mode and module != "platform" and not any(k in facts for k in ("assessment", "access_snapshot")):
+            return [placeholder(module, c, target, run_id, policy_ref, "NOT_IMPLEMENTED",
+                                "Legacy platform-only fixture has no observations for this module") for c in controls]
         if "facts" in params:
             kwargs["facts"] = facts
+        elif "snapshot" in params:
+            kwargs["snapshot"] = facts.get("access_snapshot", {})
         elif fixture_mode:
             return [placeholder(module, c, target, run_id, policy_ref, "NOT_IMPLEMENTED",
                                 "Module has no fixture injection adapter") for c in controls]
@@ -298,7 +305,9 @@ def dispatch(module, target, policy, facts, run_id, policy_ref, fixture_mode):
                 raise ValueError("Invalid checker ownership/control")
             if row.get("cis_status") != controls[control]:
                 raise ValueError("Incorrect CIS automation label")
-            row.update(run_id=run_id, target=target, policy_ref=policy_ref)
+            row.update(run_id=run_id, policy_ref=policy_ref)
+            if row.get("target") != target:
+                raise ValueError("Checker changed its assigned target")
             validate_results([row])
             found[control] = redact(row)
         return [found.get(c) or placeholder(module, c, target, run_id, policy_ref, status, reason)
@@ -323,27 +332,96 @@ def exit_status(rows):
 
 def audit(args):
     modules = selected_modules(args.modules)
-    for name in ("results.json", "run.json"):
+    if getattr(args, "timeout", 120) <= 0:
+        raise RunnerError("Timeout must be positive")
+    for name in ("results.json", "run.json", "report.html", "summary.json"):
         distinct_output(Path(args.out) / name, args.inventory, args.policy,
                         *([args.fixture] if args.fixture else []))
+        if (Path(args.out) / name).exists():
+            raise RunnerError("Audit output already exists; choose a fresh run directory")
+    input_hashes = {path: file_hash(path) for path in (args.inventory, args.policy)}
     policy = load_mapping(args.policy)
+    if getattr(args, "ask_become_pass", False) and set(modules) - {"platform"}:
+        raise RunnerError("Full audit requires a reviewed noninteractive sudo rule; interactive sudo is platform-only")
+    # Parse private runtime input before any SSH; credentials never enter output.
+    collector = None
+    if not args.fixture and set(modules) - {"platform"}:
+        from checks.access.collector import SSHCollector, load_credentials
+        selected = inventory_nodes(args.inventory, args.limit)
+        inventory = {"all": {"vars": {}, "children": {"cassandra_nodes": {"hosts": selected}}}}
+        collector = SSHCollector(inventory, args.ssh_config,
+                                 credentials=load_credentials(getattr(args, "credentials_file", None)),
+                                 timeout=getattr(args, "timeout", 120), become=args.become)
     collected = collect_nodes(args, policy)
+    inventory = load_mapping(args.inventory)
+    cluster = inventory.get("all", {}).get("vars", {}).get("cluster_name", "inventory-cluster")
+    if not isinstance(cluster, str) or not cluster.strip():
+        raise RunnerError("Inventory cluster_name must be a nonempty string")
+    if collector is not None:
+        from cis_lab.assessment import collect_assessment, cluster_roles
+        observed = collect_assessment(collector, collected, modules)
+        shared_roles = cluster_roles(observed, cluster) if "access" in modules else None
+        for target, facts in collected.items():
+            facts["assessment"] = observed[target]
+            facts["access_snapshot"] = {
+                "roles": shared_roles, "network": observed[target].get("network", {}),
+                "datacenter": {node: data.get("datacenter", {}) for node, data in observed.items()}}
     run_id = "run-" + uuid.uuid4().hex
     rows = []
+    per_cluster = {}
     for node, facts in collected.items():
         for module in modules:
-            rows.extend(dispatch(module, node, policy, facts, run_id, args.policy, bool(args.fixture)))
+            for row in dispatch(module, node, policy, facts, run_id, args.policy, bool(args.fixture)):
+                if row["scope"] == "cluster":
+                    per_cluster.setdefault(row["control_id"], []).append(row)
+                else:
+                    rows.append(row)
+    priorities = {state: index for index, state in enumerate(
+        ("ERROR", "FAIL", "NEEDS_REVIEW", "NOT_IMPLEMENTED", "PASS", "NOT_APPLICABLE"))}
+    for control, group in per_cluster.items():
+        conclusion = dict(min(group, key=lambda row: priorities[row["status"]]))
+        conclusion["target"] = cluster
+        conclusion["actual"] = {**(conclusion["actual"] if isinstance(conclusion["actual"], dict) else {}),
+                                "node_observations": {row["target"]: row["actual"] for row in group}}
+        conclusion["evidence"] = "; ".join(row["target"] + ": " + row["evidence"] for row in group)
+        conclusion["duration_ms"] = sum(row["duration_ms"] for row in group)
+        if control == "5.1" and len(group) < 2 and conclusion["status"] == "PASS":
+            conclusion.update(status="NEEDS_REVIEW", reason="Internode TLS needs at least two selected nodes")
+        rows.append(conclusion)
+    # Approval metadata is not a signature, but an unapproved policy must not
+    # create PASS conclusions. Preserve technical FAIL and collection ERROR.
+    if not args.fixture or "policy_version" in policy:
+        from checks.access.policy import policy_problem
+        problem = policy_problem(policy)
+        if problem:
+            for row in rows:
+                if row["status"] == "PASS":
+                    row.update(status="NEEDS_REVIEW", reason=problem)
+    if args.fixture:
+        for row in rows:
+            row["evidence"] = "FIXTURE/SIMULATED; " + row["evidence"]
+    if any(file_hash(path) != digest for path, digest in input_hashes.items()):
+        raise RunnerError("Inventory or policy changed during collection; repeat audit with stable inputs")
     validate_results(rows)
     out = Path(args.out)
     dump(out / "results.json", rows)
+    from cis_lab.report import generate_html_report, summarize_results
+    generate_html_report(rows, out / "report.html")
+    dump(out / "summary.json", summarize_results(rows))
+    if collector is not None:
+        for (target, kind), observation in collector.cache.items():
+            dump(out / "evidence" / (target + "-" + kind + ".json"), observation)
     dump(out / "run.json", {"schema_version": "1.0", "run_id": run_id, "timestamp_utc": utcnow(),
                             "source_mode": "fixture" if args.fixture else "ssh",
                             "fixture": args.fixture, "inventory": args.inventory,
-                            "policy_ref": args.policy, "targets": list(collected),
+                            "policy_ref": args.policy, "targets": sorted({r["target"] for r in rows}),
                             "modules": modules,
+                            "node_targets": list(collected), "cluster_target": cluster,
+                            "expected_results": [[r["scope"], r["target"], r["control_id"]] for r in rows],
+                            "inventory_sha256": input_hashes[args.inventory], "policy_sha256": input_hashes[args.policy],
                             "counts": dict(Counter(row["status"] for row in rows)),
                             "results_sha256": hashlib.sha256((out / "results.json").read_bytes()).hexdigest(),
-                            "service_verification": "not performed" if args.fixture else "read-only node probes; CQL/TLS not verified"})
+                            "service_verification": "not performed" if args.fixture else "Read-only SSH/CQL/TLS probes; inspect each result for coverage and failures"})
     print(json.dumps({"run_id": run_id, "source_mode": "fixture" if args.fixture else "ssh",
                       "counts": dict(Counter(row["status"] for row in rows)), "out": str(out)}))
     return exit_status(rows)
@@ -406,9 +484,18 @@ def plan(args):
         if not isinstance(modules, list):
             raise RunnerError("Regenerate audit: provenance does not include module coverage")
         selected_modules(",".join(modules))
-        expected = {(target, control) for target in targets for module in modules
-                    for control in REGISTRY[module][1]}
-        if {(row["target"], row["control_id"]) for row in rows} != expected:
+        if "expected_results" in meta:
+            node_targets = string_list(meta.get("node_targets"))
+            cluster_target = meta.get("cluster_target")
+            if not isinstance(cluster_target, str) or not cluster_target:
+                raise RunnerError("Invalid cluster provenance")
+            expected = {(control_scope(control), target, control)
+                        for module in modules for control in REGISTRY[module][1]
+                        for target in ([cluster_target] if control_scope(control) == "cluster" else node_targets)}
+        else:
+            expected = {(control_scope(control), target, control) for target in targets for module in modules
+                        for control in REGISTRY[module][1]}
+        if {(row["scope"], row["target"], row["control_id"]) for row in rows} != expected:
             raise RunnerError("Audit coverage is incomplete or contradicts provenance")
         source_mode = meta.get("source_mode")
         if source_mode not in {"fixture", "ssh"} or bool(meta.get("fixture")) != (source_mode == "fixture"):
@@ -485,7 +572,7 @@ def validate_plan(document):
             raise RunnerError("Action violates control ownership")
         if (target not in targets or (target, control) in seen or
                 action["action_id"] != action_id(document["plan_id"], target, control) or
-                action["scope"] != ("cluster" if control == "5.1" else "node")):
+                action["scope"] != control_scope(control)):
             raise RunnerError("Action ID, target or scope is invalid")
         if action["executable"] is not False or not isinstance(action["reason"], str) or not isinstance(action["action"], str):
             raise RunnerError("This runner accepts review-only actions without an execution backend")
@@ -580,12 +667,17 @@ def apply(args):
 def report(args):
     distinct_output(args.out, args.input)
     rows = validate_results(read_json(args.input))
-    from cis_lab.report import generate_html_report
+    from cis_lab.report import generate_html_report, generate_pdf_report
     output = Path(args.out)
     if output.exists():
         raise RunnerError("Report output already exists; choose a fresh path")
+    if output.suffix.lower() not in (".html", ".htm", ".pdf"):
+        raise RunnerError("Report output must be HTML or PDF")
     try:
-        generate_html_report(redact(rows), str(output))
+        if output.suffix.lower() == ".pdf":
+            generate_pdf_report(redact(rows), str(output), source_path=args.input)
+        else:
+            generate_html_report(redact(rows), str(output))
     except Exception:
         raise RunnerError("TV3 report backend failed; raw output suppressed") from None
     if not output.is_file() or output.stat().st_size == 0:
@@ -594,7 +686,8 @@ def report(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="CIS Cassandra lab runner (TV1)")
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description="Integrated CIS Cassandra assessment runner")
     subs = parser.add_subparsers(dest="command", required=True)
     for name in ("preflight", "audit"):
         child = subs.add_parser(name)
@@ -608,6 +701,8 @@ def main(argv=None):
         child.add_argument("--out", default="artifacts/latest" if name == "audit" else None)
         if name == "audit":
             child.add_argument("--modules", default=",".join(REGISTRY))
+            child.add_argument("--credentials-file", help="Private JSON on controller; mode 0600; node-local TLS paths")
+            child.add_argument("--timeout", type=int, default=120)
     child = subs.add_parser("plan")
     child.add_argument("--input", required=True)
     child.add_argument("--out", required=True)

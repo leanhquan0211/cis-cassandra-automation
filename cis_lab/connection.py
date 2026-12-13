@@ -44,13 +44,8 @@ DEFAULT_TIMEOUT_S = 10.0
 
 
 def _mask(text: str, secret: Optional[str], username: Optional[str] = None) -> str:
-    """
-    Che mật khẩu nếu nó lỡ xuất hiện trong thông báo lỗi (phòng hờ, thực tế driver
-    không in mật khẩu). Bỏ qua mật khẩu ngắn (< 6 ký tự) hoặc trùng tên user, vì thay
-    chúng ở mọi chỗ sẽ làm hỏng thông báo (ví dụ mật khẩu mặc định "cassandra" trùng
-    tên role "cassandra"; mật khẩu mặc định này vốn là thông tin công khai).
-    """
-    if not secret or len(secret) < 6 or secret == username:
+    """Never exempt a supplied secret because it is short or equals the login."""
+    if not secret:
         return text
     return text.replace(secret, "***")
 

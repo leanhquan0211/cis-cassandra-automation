@@ -85,16 +85,22 @@ def atomic_write(path, content):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Render an offline Cassandra config candidate")
     parser.add_argument("--base", required=True)
-    parser.add_argument("--updates", required=True, help="Mapping TV1..TV4 -> owned updates")
+    parser.add_argument("--updates", required=True, nargs="+", help="One or more dictionaries TV1..TV4 -> owned updates")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
-    base, updates, out = map(Path, (args.base, args.updates, args.out))
-    if out.resolve() in {base.resolve(), updates.resolve()} or out.resolve().is_relative_to(Path('/etc')):
+    base, out = Path(args.base), Path(args.out)
+    updates = [Path(path) for path in args.updates]
+    if out.resolve() in {base.resolve(), *(path.resolve() for path in updates)} or out.resolve().is_relative_to(Path('/etc')):
         parser.error("Output must be a separate offline candidate, outside /etc")
     try:
         result = load_mapping(base)
-        for owner, values in load_mapping(updates).items():
-            result = merge_cassandra_yaml(result, values, owner)
+        seen = set()
+        for source in updates:
+            for owner, values in load_mapping(source).items():
+                if owner in seen:
+                    raise ValueError("Duplicate owner dictionary")
+                seen.add(owner)
+                result = merge_cassandra_yaml(result, values, owner)
         atomic_write(out, yaml.safe_dump(result, sort_keys=False))
     except (OSError, ValueError, PermissionError, TypeError, yaml.YAMLError):
         parser.exit(2, "Render rejected: unreadable input or invalid namespace/YAML; no candidate written\n")

@@ -9,10 +9,14 @@ import os
 from pathlib import Path
 import re
 import ssl
+import socket
 import subprocess
 import sys
+import tempfile
 import time
+import uuid
 import yaml
+import xml.etree.ElementTree as ET
 
 logging.disable(logging.CRITICAL)
 
@@ -45,12 +49,14 @@ def cql_session(request, config, login):
         raise RuntimeError("AUTH_PRECONDITION")
     settings = dict(contact_points=[request["host"]], port=request.get("port", 9042),
         protocol_version=4, connect_timeout=8,
+        control_connection_timeout=8,
         load_balancing_policy=WhiteListRoundRobinPolicy([request["host"]]),
         schema_metadata_enabled=False, token_metadata_enabled=False,
         auth_provider=PlainTextAuthProvider(username=login["username"], password=login["password"]))
     if config.get("client_encryption_options", {}).get("enabled"):
         tls = request.get("tls", {})
         context = ssl.create_default_context(cafile=tls.get("ca_file"))
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         if tls.get("cert_file"):
             context.load_cert_chain(tls["cert_file"], tls["key_file"])
         settings["ssl_context"] = context
@@ -61,6 +67,118 @@ def cql_session(request, config, login):
         yield session
     finally:
         cluster.shutdown()
+
+
+def settings(request, config, runtime):
+    # Never send the complete YAML: it can contain keystore passwords.
+    keys = ("authenticator", "authorizer", "role_manager", "audit_logging_options",
+            "server_encryption_options", "client_encryption_options")
+    def safe(value):
+        if isinstance(value, dict):
+            return {str(k): "***" if re.search(r"password|secret|token|key_password", str(k), re.I)
+                    else safe(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [safe(v) for v in value]
+        return value
+    return {**runtime, "config": safe({k: config[k] for k in keys if k in config}),
+            "evidence": "SSH: parsed Cassandra YAML; systemd process/config identity checked; secrets removed"}
+
+
+def logging_state(request, config, runtime):
+    environment = dict(os.environ, JAVA_HOME="/opt/temurin8", CASSANDRA_CONF="/etc/cassandra")
+    output = subprocess.check_output(["/opt/cassandra/bin/nodetool", "getlogginglevels"],
+                                     text=True, timeout=20, env=environment)
+    levels = {parts[0]: parts[1].upper() for line in output.splitlines()
+              if len(parts := line.split()) == 2 and parts[1].upper() in
+              {"ALL", "TRACE", "DEBUG", "INFO", "WARN", "ERROR", "OFF"}}
+    root = ET.parse("/etc/cassandra/logback.xml").getroot().find("root")
+    return {**runtime, "levels": levels, "configured_root": None if root is None else root.get("level"),
+            "evidence": "SSH: nodetool getlogginglevels and parsed logback.xml"}
+
+
+def default_password(request, config, runtime):
+    if not runtime["config_loaded"]:
+        raise RuntimeError("AUTH_PRECONDITION")
+    # An independently successful authenticated connection proves the service is ready.
+    with cql_session(request, config, request) as session:
+        identity = endpoint_info(session)
+    from cassandra import AuthenticationFailed
+    from cassandra.cluster import NoHostAvailable
+    try:
+        with cql_session(request, config, {"username": "cassandra", "password": "cassandra"}) as session:
+            if endpoint_info(session)["host_id"] != identity["host_id"]:
+                raise RuntimeError("ENDPOINT_IDENTITY_CHANGED")
+        outcome = "ACCEPTED"
+    except (AuthenticationFailed, NoHostAvailable) as error:
+        causes = [error] if isinstance(error, AuthenticationFailed) else list(error.errors.values())
+        if not causes or not all(isinstance(cause, AuthenticationFailed) for cause in causes):
+            raise
+        outcome = "AUTH_FAILED"
+    return {**runtime, **identity, "known_login_succeeded": True, "default_login": outcome,
+            "evidence": "Pinned CQL: approved audit login succeeded; vendor default login tested with TLS verification when enabled"}
+
+
+def tls_peers(request, config, runtime):
+    peers = request.get("peers", [])
+    tls = request.get("internode_tls")
+    if not tls or not peers:
+        return {**runtime, "complete": False, "checks": [],
+                "evidence": "Internode handshake requires PEM trust/client material and another selected endpoint"}
+    context = ssl.create_default_context(cafile=tls.get("ca_file"))
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    if tls.get("cert_file"):
+        context.load_cert_chain(tls["cert_file"], tls.get("key_file"))
+    checks = []
+    for peer in peers:
+        with socket.create_connection((peer["host"], peer["port"]), timeout=8) as raw:
+            with context.wrap_socket(raw, server_hostname=peer.get("server_name", peer["host"])) as secured:
+                checks.append({"target": peer["target"], "version": secured.version(), "verified": True})
+    return {**runtime, "complete": True, "checks": checks,
+            "evidence": "Node-to-node TLS handshakes with required CA and hostname verification; no insecure fallback"}
+
+
+def client_tls(request, config, runtime):
+    if config.get("client_encryption_options", {}).get("enabled") is not True:
+        return {**runtime, "tls_login_verified": False, "plaintext_status": "NOT_TESTED",
+                "evidence": "Client encryption is disabled in configuration"}
+    with cql_session(request, config, request) as session:
+        identity = endpoint_info(session)
+    # Native protocol OPTIONS is usable before authentication. An ordinary TCP
+    # response to it establishes plaintext native transport without altering data.
+    with socket.create_connection((request["host"], request.get("port", 9042)), timeout=8) as plain:
+        try:
+            plain.sendall(bytes.fromhex("040000000500000000"))
+            answer = plain.recv(9)
+            status = "ACCEPTED" if answer and answer[0] in (0x83, 0x84, 0x85) else "REJECTED"
+        except ConnectionResetError:
+            status = "REJECTED"
+    return {**runtime, **identity, "tls_login_verified": True, "plaintext_status": status,
+            "evidence": "Verified TLS CQL login and separate plaintext native OPTIONS rejection test"}
+
+
+def audit_event(request, config, runtime):
+    options = config.get("audit_logging_options", {})
+    logger = options.get("logger", {})
+    logger = logger.get("class_name") if isinstance(logger, dict) else logger
+    observed = {**runtime, "event_verified": False,
+                "evidence": "Audit configuration collected; no fresh matching event verified"}
+    if options.get("enabled") is not True or str(logger).split(".")[-1] != "BinAuditLogger":
+        return observed
+    marker = "cis-audit-" + uuid.uuid4().hex
+    with cql_session(request, config, request) as session:
+        list(session.execute("LIST ROLES /* " + marker + " */", timeout=15))
+    environment = dict(os.environ, JAVA_HOME="/opt/temurin8", CASSANDRA_CONF="/etc/cassandra")
+    directory = str(options.get("audit_logs_dir", "/var/log/cassandra/audit"))
+    # Logs may contain application data: keep viewer output in an anonymous
+    # private tempfile, return only whether our unique read-only event exists.
+    with tempfile.TemporaryFile(mode="w+t") as output:
+        subprocess.run(["/opt/cassandra/bin/auditlogviewer", directory, "--roll_cycle",
+                        str(options.get("roll_cycle", "HOURLY"))], stdout=output,
+                       stderr=subprocess.DEVNULL, text=True, timeout=25, check=True, env=environment)
+        output.seek(0)
+        observed["event_verified"] = any(marker in line and "LIST_ROLES" in line for line in output)
+    observed["evidence"] = "Read-only uniquely marked LIST ROLES; binary audit viewer matching event=" + str(observed["event_verified"])
+    return observed
 
 def endpoint_info(session):
     data = session.execute("SELECT host_id, cluster_name, data_center, release_version FROM system.local", timeout=15).one()
@@ -105,12 +223,15 @@ def read_roles(session, request):
     second = read_snapshot()
     if first != second:
         raise RuntimeError("OBSERVATION_CHANGED_DURING_COLLECTION")
+    identity = endpoint_info(session)
+    peer_ids = {str(row["host_id"]) for row in session.execute("SELECT host_id FROM system.peers_v2", timeout=15)}
     return {
         **first,
         "complete": True,
         "endpoint": request["host"],
         "audit_role": request["username"],
-        **endpoint_info(session),
+        **identity,
+        "cluster_hosts": sorted(peer_ids | {identity["host_id"]}),
         "completeness_basis": "authenticated superuser; full LIST/SELECT enumeration; two equal sequential observations",
         "evidence": "Read-only CQL: system_auth.roles (no hashes), LIST ROLES, LIST ALL PERMISSIONS; endpoint="
         + request["host"],
@@ -242,17 +363,45 @@ def main():
     if str(config_path) != "/etc/cassandra/cassandra.yaml":
         raise RuntimeError("UNAPPROVED_CONFIG_PATH")
     raw_config = config_path.read_bytes()
-    config = yaml.safe_load(raw_config)
-    if request["kind"] == "roles":
-        return roles(request, config)
-    if request["kind"] in ("network", "datacenter", "revoke"):
+    class UniqueLoader(yaml.SafeLoader):
+        pass
+    def unique_mapping(loader, node, deep=False):
+        result = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            if not isinstance(key, str) or key in result:
+                raise ValueError("Duplicate or invalid configuration key")
+            result[key] = loader.construct_object(value_node, deep=deep)
+        return result
+    UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
+    config = yaml.load(raw_config, Loader=UniqueLoader)
+    if not isinstance(config, dict):
+        raise ValueError("Cassandra configuration must be a mapping")
+    if request["kind"] in ("roles", "network", "datacenter", "revoke", "settings", "logging", "default_password",
+                           "tls_peers", "client_tls", "audit_event"):
         runtime = runtime_config(config_path)
         if runtime["config_sha256"] != hashlib.sha256(raw_config).hexdigest():
             raise RuntimeError("CONFIG_CHANGED_DURING_COLLECTION")
+        if request["kind"] == "roles":
+            if not runtime["config_loaded"]:
+                raise RuntimeError("AUTH_PRECONDITION")
+            return roles(request, config)
         if request["kind"] == "network":
             return network(request, config, runtime)
         if request["kind"] == "datacenter":
             return datacenter(request, config, runtime)
+        if request["kind"] == "settings":
+            return settings(request, config, runtime)
+        if request["kind"] == "logging":
+            return logging_state(request, config, runtime)
+        if request["kind"] == "default_password":
+            return default_password(request, config, runtime)
+        if request["kind"] == "tls_peers":
+            return tls_peers(request, config, runtime)
+        if request["kind"] == "client_tls":
+            return client_tls(request, config, runtime)
+        if request["kind"] == "audit_event":
+            return audit_event(request, config, runtime)
     if request["kind"] == "revoke":
         with Path("/run/lock/cis-tv3-revoke.lock").open("a") as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -83,7 +83,7 @@ class LiveSSHOptionsTests(unittest.TestCase):
                                        '--ask-become-pass', '--ssh-config', str(config),
                                        '--policy', str(ROOT/'bootstrap/fixture-policy.yml'),
                                        '--out', str(directory/'audit'))
-            self.assertEqual(code, 0)
+            self.assertEqual(code, 3)  # The fixture policy is not a human-approved live policy.
             prompt.assert_called_once()
             self.assertEqual(ssh.call_args.kwargs['become_password'], 'unit-test-secret')
             self.assertEqual(ssh.call_args.kwargs['ssh_config'], str(config))

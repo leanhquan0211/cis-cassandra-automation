@@ -1,0 +1,33 @@
+---
+# Explicit preparation on lab nodes; never called by audit.
+- name: Prepare the node-local read-only audit runtime
+  hosts: cassandra_nodes
+  become: true
+  gather_facts: true
+  serial: 1
+  tasks:
+    - name: Enforce the Cassandra node OS baseline
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Ubuntu'
+          - ansible_distribution_version == '22.04'
+          - audit_runtime_install_confirmed | default(false) | bool
+        fail_msg: Review the lab provisioning plan and explicitly opt in before installing node audit dependencies.
+    - name: Install venv support without changing the system Python interpreter
+      ansible.builtin.apt:
+        name: python3-venv
+        state: present
+    - name: Create root-owned audit runtime parent
+      ansible.builtin.file:
+        path: /opt/cis-lab
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Install the node-local CQL collector dependencies
+      ansible.builtin.pip:
+        name:
+          - cassandra-driver==3.29.2
+          - PyYAML==6.0.3
+        virtualenv: /opt/cis-lab/venv
+        virtualenv_command: /usr/bin/python3 -m venv

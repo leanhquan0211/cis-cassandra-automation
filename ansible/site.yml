@@ -11,6 +11,12 @@
     - role: platform
       tags: [platform, tv1]
   tasks:
+    - name: Export TV3 network candidate only when explicitly requested
+      ansible.builtin.include_role:
+        name: access_policy
+        apply:
+          tags: [access_policy, tv3]
+      tags: [never, access_policy, tv3]
     - name: Run auth role only when explicitly requested
       ansible.builtin.include_role:
         name: auth

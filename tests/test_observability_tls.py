@@ -1,122 +1,79 @@
-"""
-tests/test_observability_tls.py
-Unit tests cho các hàm kiểm tra của TV4 (4.1, 4.2, 5.1, 5.2)
-Chạy độc lập bằng lệnh: python -m unittest tests/test_observability_tls.py
-"""
+import json
+import pytest
+from checks.observability_tls.checker import run_all_checks
+from checks.access.common import validate_results
 
-import unittest
-from unittest.mock import patch
-from checks.observability_tls.checker import (
-    check_4_1_logging_enabled,
-    check_4_2_auditing_enabled,
-    check_5_1_internode_encryption,
-    check_5_2_client_encryption
-)
 
-class TestObservabilityTLSChecks(unittest.TestCase):
+def results(full_fixture, full_policy):
+    return {r["control_id"]: r for r in validate_results(run_all_checks(
+        "cass-dev1", full_policy, facts=full_fixture["nodes"]["cass-dev1"], run_id="test"))}
 
-    REQUIRED_SCHEMA_KEYS = [
-        "schema_version", "run_id", "timestamp_utc", "control_id",
-        "owner", "cis_status", "scope", "target", "status",
-        "actual", "expected", "evidence", "policy_ref", "reason", "duration_ms"
-    ]
 
-    def _assert_schema_compliance(self, res):
-        for k in self.REQUIRED_SCHEMA_KEYS:
-            self.assertIn(k, res, f"Kết quả thiếu key bắt buộc: {k}")
-        self.assertEqual(res["owner"], "TV4")
-        self.assertEqual(res["schema_version"], "1.0")
+def test_full_live_evidence_passes(full_fixture, full_policy):
+    assert all(r["status"] == "PASS" and r["owner"] == "TV4" for r in results(full_fixture, full_policy).values())
 
-    # --------------------------------------------------------------------------
-    # Test 4.1: Logging
-    # --------------------------------------------------------------------------
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_4_1_pass_when_info(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "Logger Name                        Log Level\nROOT                               INFO\norg.apache.cassandra               WARN",
-            "stderr": ""
-        }
-        res = check_4_1_logging_enabled("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "PASS")
-        self.assertIn("INFO", res["actual"])
 
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_4_1_fail_when_off(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "Logger Name                        Log Level\nROOT                               OFF",
-            "stderr": ""
-        }
-        res = check_4_1_logging_enabled("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "FAIL")
+@pytest.mark.parametrize("mode,optional", [("none", False), ("dc", False), ("rack", False), ("all", True)])
+def test_internode_policy_never_accepts_partial_or_optional_tls(full_fixture, full_policy, mode, optional):
+    config = full_fixture["nodes"]["cass-dev1"]["assessment"]["settings"]["config"]
+    config["server_encryption_options"].update(internode_encryption=mode, optional=optional)
+    assert results(full_fixture, full_policy)["5.1"]["status"] == "FAIL"
 
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_4_1_error_on_ssh_failure(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": -1,
-            "stdout": "",
-            "stderr": "SSH Connection refused"
-        }
-        res = check_4_1_logging_enabled("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "ERROR")
 
-    # --------------------------------------------------------------------------
-    # Test 4.2: Audit Logging
-    # --------------------------------------------------------------------------
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_4_2_pass_when_enabled(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "audit_logging_options:\n    enabled: true\n    logger: BinAuditLogger\n    audit_logs_dir: /var/log/cassandra/audit\n",
-            "stderr": ""
-        }
-        res = check_4_2_auditing_enabled("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "PASS")
+@pytest.mark.parametrize("kind,control", [("logging", "4.1"), ("audit_event", "4.2"), ("tls_peers", "5.1"), ("client_tls", "5.2")])
+def test_probe_failures_are_errors(full_fixture, full_policy, kind, control):
+    full_fixture["nodes"]["cass-dev1"]["assessment"][kind] = {"error": "TIMEOUT"}
+    assert results(full_fixture, full_policy)[control]["status"] == "ERROR"
 
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_4_2_fail_when_disabled(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "audit_logging_options:\n    enabled: false\n",
-            "stderr": ""
-        }
-        res = check_4_2_auditing_enabled("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "FAIL")
 
-    # --------------------------------------------------------------------------
-    # Test 5.1: Inter-node Encryption
-    # --------------------------------------------------------------------------
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_5_1_pass_when_all(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "server_encryption_options:\n    internode_encryption: all\n",
-            "stderr": ""
-        }
-        res = check_5_1_internode_encryption("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "PASS")
+def test_no_fresh_audit_event_needs_review(full_fixture, full_policy):
+    full_fixture["nodes"]["cass-dev1"]["assessment"]["audit_event"]["event_verified"] = False
+    assert results(full_fixture, full_policy)["4.2"]["status"] == "NEEDS_REVIEW"
 
-    # --------------------------------------------------------------------------
-    # Test 5.2: Client Encryption
-    # --------------------------------------------------------------------------
-    @patch("checks.observability_tls.checker._run_node_command")
-    def test_5_2_pass_when_strict_tls(self, mock_cmd):
-        mock_cmd.return_value = {
-            "exit_code": 0,
-            "stdout": "client_encryption_options:\n    enabled: true\n    optional: false\n",
-            "stderr": ""
-        }
-        res = check_5_2_client_encryption("cass-dev1")
-        self._assert_schema_compliance(res)
-        self.assertEqual(res["status"], "PASS")
 
-if __name__ == "__main__":
-    unittest.main()
+def test_yaml_alone_does_not_prove_tls(full_fixture, full_policy):
+    full_fixture["nodes"]["cass-dev1"]["assessment"]["tls_peers"] = {"complete": False, "checks": []}
+    assert results(full_fixture, full_policy)["5.1"]["status"] == "NEEDS_REVIEW"
 
+
+def test_plaintext_accepted_is_failure(full_fixture, full_policy):
+    full_fixture["nodes"]["cass-dev1"]["assessment"]["client_tls"]["plaintext_status"] = "ACCEPTED"
+    assert results(full_fixture, full_policy)["5.2"]["status"] == "FAIL"
+
+
+def test_log_off_and_audit_disabled_fail(full_fixture, full_policy):
+    observations = full_fixture["nodes"]["cass-dev1"]["assessment"]
+    observations["logging"]["levels"]["ROOT"] = "OFF"
+    observations["settings"]["config"]["audit_logging_options"]["enabled"] = False
+    rows = results(full_fixture, full_policy)
+    assert rows["4.1"]["status"] == rows["4.2"]["status"] == "FAIL"
+
+
+def test_evidence_redacts_keystore_secrets(full_fixture, full_policy):
+    cfg = full_fixture["nodes"]["cass-dev1"]["assessment"]["settings"]["config"]
+    cfg["server_encryption_options"]["keystore_password"] = "fixture-sensitive-value"
+    assert "fixture-sensitive-value" not in json.dumps(results(full_fixture, full_policy))
+
+
+@pytest.mark.parametrize("protocols,status", [(["TLSv1", "TLSv1.2"], "FAIL"), (None, "NEEDS_REVIEW")])
+def test_negotiated_tls_does_not_hide_weak_server_protocols(full_fixture, full_policy, protocols, status):
+    cfg = full_fixture["nodes"]["cass-dev1"]["assessment"]["settings"]["config"]
+    for key in ("server_encryption_options", "client_encryption_options"):
+        if protocols is None:
+            cfg[key].pop("accepted_protocols")
+        else:
+            cfg[key]["accepted_protocols"] = protocols
+    rows = results(full_fixture, full_policy)
+    assert rows["5.1"]["status"] == rows["5.2"]["status"] == status
+
+
+def test_explicit_legacy_protocol_is_added_to_accepted_list_by_cassandra(full_fixture, full_policy):
+    cfg = full_fixture["nodes"]["cass-dev1"]["assessment"]["settings"]["config"]
+    cfg["server_encryption_options"]["protocol"] = "TLSv1"
+    assert results(full_fixture, full_policy)["5.1"]["status"] == "FAIL"
+
+
+def test_peer_hostname_verification_is_required(full_fixture, full_policy):
+    cfg = full_fixture["nodes"]["cass-dev1"]["assessment"]["settings"]["config"]
+    cfg["server_encryption_options"]["require_endpoint_verification"] = False
+    assert results(full_fixture, full_policy)["5.1"]["status"] == "FAIL"

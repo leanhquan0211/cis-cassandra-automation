@@ -57,7 +57,7 @@ class EvaluatorTests(unittest.TestCase):
     def test_missing_python_policy_is_review(self):
         rows = self.rows(policy=render.load_mapping(ROOT / 'policies/lab.yml'))
         self.assertEqual(rows['1.3']['status'], 'NEEDS_REVIEW')
-        self.assertEqual(sum(r['status'] == 'PASS' for r in rows.values()), 6)
+        self.assertEqual(sum(r['status'] == 'PASS' for r in rows.values()), 4)
 
     def test_missing_dedicated_policy_is_review(self):
         policy = deepcopy(POLICY)
@@ -284,9 +284,11 @@ class RunnerTests(unittest.TestCase):
                            '--modules', modules, '--out', str(self.out))
 
     def test_fixture_statuses_provenance_and_no_network(self):
+        original = self.out
         with patch.object(cli, 'collect_ssh', side_effect=AssertionError('must not connect')):
             for fixture, status, code in [('good', 'PASS', 0), ('bad', 'FAIL', 1), ('read_error', 'ERROR', 2)]:
                 with self.subTest(fixture=fixture):
+                    self.out = original / fixture
                     self.assertEqual(self.audit(fixture), code)
                     rows = cli.read_json(self.out / 'results.json')
                     self.assertTrue(all(r['status'] == status for r in rows))
@@ -388,11 +390,11 @@ class RunnerTests(unittest.TestCase):
         cli.dump(approval, approved)
         self.assertEqual(self.invoke('apply', '--plan', str(plan), '--approval', str(approval)), 2)
 
-    def test_report_stub_does_not_claim_success(self):
+    def test_integrated_report_exists_and_cannot_be_overwritten(self):
         self.audit()
         self.assertEqual(self.invoke('report', '--input', str(self.out / 'results.json'),
                                      '--out', str(self.out / 'report.html')), 2)
-        self.assertFalse((self.out / 'report.html').exists())
+        self.assertIn('KẾT QUẢ', (self.out / 'report.html').read_text())
 
     def test_inventory_unsafe_host_unknown_limit_and_duplicates(self):
         for name in ('-oProxyCommand=bad', 'node;id', '$(id)'):

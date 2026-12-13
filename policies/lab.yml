@@ -15,6 +15,9 @@ review_due: null
 # TV1: Platform, Service & Time Sync Baseline
 # ------------------------------------------------------------------------------
 platform:
+  # Human decisions, not defaults chosen to make the current VM pass.
+  minimum_python_version: null
+  update_review: {} # 1.2/1.4: source_url, baseline_version, reviewed_at, expires_at, approved_by, current
   dedicated_user: "cassandra"
   dedicated_group: "cassandra"
   disallowed_users: ["root"]
@@ -116,5 +119,6 @@ observability_tls:
     client_encryption_optional: false # Target policy: strict TLS enforcement
     min_tls_version: "TLSv1.2"
     require_client_auth: true
+    require_endpoint_verification: true # Cassandra internode peer hostname verification
     keystore_path: "/etc/cassandra/tls/node.keystore"
     truststore_path: "/etc/cassandra/tls/node.truststore"

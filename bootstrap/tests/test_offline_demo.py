@@ -20,7 +20,7 @@ class OfflineDemoTests(unittest.TestCase):
             self.assertEqual(summary['cases']['bad']['counts'], {'FAIL': 7})
             self.assertEqual(summary['cases']['read_error']['counts'], {'ERROR': 7})
             self.assertEqual(summary['cases']['mixed_three_nodes']['counts'], {'PASS': 7, 'FAIL': 7, 'ERROR': 7})
-            self.assertEqual(summary['cases']['team_policy']['counts'], {'PASS': 6, 'NEEDS_REVIEW': 1})
+            self.assertEqual(summary['cases']['team_policy']['counts'], {'NEEDS_REVIEW': 7})
             self.assertEqual(summary['plan']['actions'], 7)
             self.assertEqual(summary['plan']['blocked_results'], 7)
             self.assertEqual(summary['plan']['action_targets'], ['cass-dev2'])

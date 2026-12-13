@@ -2,6 +2,12 @@
 
 Hệ thống công cụ tự động hóa đánh giá, đối chiếu chính sách và khắc phục cấu hình an toàn thông tin cho **Apache Cassandra 4.0** dựa trên chuẩn **CIS Apache Cassandra 4.0 Benchmark v1.3.0**.
 
+> **Nhánh tích hợp:** xem [hướng dẫn audit chung](docs/INTEGRATION.md) cho contract,
+> dependencies, policy/credential riêng và lệnh chạy hiện hành. Có checker cho đủ
+> 20 mã; vẫn cần nghiệm thu trên cụm cloud thật. Plan chung chỉ để review; generic
+> apply chưa có backend. Role auth/TLS chỉ xuất dictionary ứng viên. Các báo cáo
+> và worklog cũ không phải kết quả nghiệm thu của nhánh tích hợp.
+
 ---
 
 ## 1. Phân công Trách nhiệm & Quyền sở hữu (Team & Ownership Matrix)

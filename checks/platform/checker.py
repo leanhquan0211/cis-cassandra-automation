@@ -76,6 +76,25 @@ def _version(value):
     return tuple(map(int, value.split(".")))
 
 
+def _update_review(policy, control, version):
+    reviews = policy.get("update_review")
+    review = reviews.get(control) if isinstance(reviews, dict) else None
+    if not isinstance(review, dict) or review.get("baseline_version") != version:
+        raise MissingPolicy("Pinned version matches lab baseline, but approved security-update evidence is missing")
+    if not all(isinstance(review.get(key), str) and review[key].strip()
+               for key in ("source_url", "reviewed_at", "approved_by")):
+        raise MissingPolicy("Security-update review requires source, time and human approver")
+    try:
+        stamp = datetime.fromisoformat(review["reviewed_at"].replace("Z", "+00:00"))
+        expiry = datetime.fromisoformat(review.get("expires_at", "").replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        raise MissingPolicy("Security-update review dates are missing or malformed") from None
+    if stamp.tzinfo is None or expiry.tzinfo is None or not stamp <= datetime.now(timezone.utc) < expiry:
+        raise MissingPolicy("Security-update evidence is expired or has invalid dates")
+    if review.get("current") is not True:
+        raise MissingPolicy("Lab baseline has not been approved as current for the assessment scope")
+
+
 def _evaluate(control, facts, policy):
     if not isinstance(facts, dict) or not isinstance(policy, dict):
         raise ValueError("Facts and platform policy must be objects")
@@ -98,7 +117,9 @@ def _evaluate(control, facts, policy):
         if not isinstance(data["version"], str) or not isinstance(data["vendor"], str):
             raise ValueError("Invalid Java version data")
         good = data["version"] == JAVA_VERSION and data["vendor"] == "Temurin"
-        return good, data, "Temurin " + JAVA_VERSION, "Pinned lab baseline; does not establish latest upstream Java"
+        if good:
+            _update_review(policy, control, JAVA_VERSION)
+        return good, data, "Temurin " + JAVA_VERSION, "Pinned baseline and recorded security-update review checked"
     if control == "1.3":
         data = _fact(facts, "python")
         version = _version(data["version"])
@@ -111,7 +132,10 @@ def _evaluate(control, facts, policy):
             raise ValueError("Policy conflicts with pinned Cassandra baseline")
         if not isinstance(data["version"], str):
             raise ValueError("Invalid Cassandra version data")
-        return data["version"] == CASSANDRA_VERSION, data, CASSANDRA_VERSION, "Pinned lab baseline; does not establish latest upstream Cassandra"
+        good = data["version"] == CASSANDRA_VERSION
+        if good:
+            _update_review(policy, control, CASSANDRA_VERSION)
+        return good, data, CASSANDRA_VERSION, "Pinned baseline and recorded security-update review checked"
     if control in {"1.5", "3.4"}:
         data = _fact(facts, "service")
         expected = "Active Cassandra JVM with effective non-root UID"

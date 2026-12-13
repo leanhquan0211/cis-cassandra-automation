@@ -5,6 +5,7 @@ import copy
 import json
 import math
 import re
+from cis_lab.contracts import control_scope
 
 CONTROLS = {
     **{f"1.{i}": ("TV1", "M" if i in (1, 6) else "A") for i in range(1, 7)},
@@ -39,7 +40,7 @@ def result(control, target, status, actual, expected, reason, *, run_id, policy_
     owner, cis = CONTROLS[control]
     return redact({"schema_version": "1.0", "run_id": run_id, "timestamp_utc": utc_now(),
         "control_id": control, "owner": owner, "cis_status": cis,
-        "scope": "cluster" if control in ("3.3","3.6","3.7","3.8","5.1") else "node", "target": target,
+        "scope": control_scope(control), "target": target,
         "status": status, "actual": actual, "expected": expected, "reason": reason,
         "policy_ref": policy_ref, "evidence": evidence, "duration_ms": round(duration_ms, 3)})
 
