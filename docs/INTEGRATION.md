@@ -1,57 +1,64 @@
-# Integrated audit: preparation and acceptance
+# Hướng dẫn chuẩn bị và nghiệm thu bản audit tích hợp
 
-The integration branch is `integration/full-audit`, based on `origin/main` and
-containing all four member branches. It is a candidate for cloud validation;
-merging source and passing offline tests are not evidence that a cloud cluster
-is compliant. Do not merge it into `main` until review and cloud acceptance.
+Nhánh `integration/full-audit` được tạo từ `origin/main` và đã ghép phần việc của
+cả bốn thành viên. Đây là bản chuẩn bị để kiểm chứng trên cloud. Việc ghép mã và
+vượt qua kiểm thử bằng dữ liệu giả lập chưa chứng minh cụm cloud đạt yêu cầu bảo
+mật. Chỉ đưa vào `main` sau khi rà soát và nghiệm thu trên môi trường thật.
 
-## Scope and architecture
+## Phạm vi và mô hình hoạt động
 
-The controller runs the CLI, Ansible and reports. The Cassandra driver runs in a
-Python 3.10 venv on each node. A shared SSH transport uses inventory or explicitly
-pinned SSH aliases, sends credentials over stdin, caches observations and never
-disables host-key or certificate verification. Audit never invokes provisioning,
-changes a role/password, restarts a service, or enables logging/TLS.
+Máy điều khiển (controller) chạy công cụ dòng lệnh, Ansible và bộ xuất báo cáo.
+Thư viện kết nối Cassandra chạy trong môi trường Python 3.10 riêng trên từng node.
+Bộ thu thập dùng chung kết nối SSH theo inventory hoặc bí danh máy đã xác minh,
+truyền thông tin đăng nhập qua đầu vào chuẩn (stdin) và lưu tạm kết quả để tránh
+thu thập lặp lại. Công cụ luôn giữ xác minh khóa SSH và chứng chỉ TLS.
 
-The baseline remains Cassandra **4.0.19**, Temurin **8u472-b08**, Ubuntu **22.04**
-on Cassandra nodes. The intended controller baseline is Python **3.14** and
-ansible-core **2.21.5**. Test interpreter versions are recorded separately.
+Lệnh audit chỉ thu thập và đánh giá. Lệnh này không cài phần mềm, sửa role hoặc
+mật khẩu, khởi động lại dịch vụ hay bật logging/TLS.
 
-| Scope | Controls | Execution |
+Cấu hình nền tảng vẫn giữ Cassandra **4.0.19**, Temurin **8u472-b08** và Ubuntu
+**22.04** trên các node Cassandra. Máy điều khiển dự kiến dùng Python **3.14** và
+ansible-core **2.21.5**. Phiên bản Python dùng kiểm thử cục bộ được ghi riêng.
+
+| Phạm vi | Tiêu chí | Cách thực hiện |
 | --- | --- | --- |
-| Node | 1.1–1.6, 2.1, 2.2, 3.1, 3.2, 3.4, 3.5, 4.1, 4.2, 5.2 | Once per selected node |
-| Cluster | 3.3, 3.6, 3.7, 3.8, 5.1 | One aggregated conclusion across selected nodes |
+| Từng node | 1.1–1.6, 2.1, 2.2, 3.1, 3.2, 3.4, 3.5, 4.1, 4.2, 5.2 | Đánh giá một lần trên mỗi node được chọn |
+| Toàn cụm | 3.3, 3.6, 3.7, 3.8, 5.1 | Tổng hợp thành một kết luận từ các node được chọn |
 
-An audit of three selected nodes produces **50 records representing 20 unique
-controls**, not 50 controls. The most severe node outcome prevents a cluster
-PASS. Cluster role checks require matching observations and common cluster
-membership. `--limit` narrows the evidence scope: include every cluster node for
-final acceptance. Manual CIS labels stay Manual even when software collects data.
+Một lần audit ba node tạo **50 bản ghi, đại diện cho 20 mã tiêu chí**. Số bản ghi
+không phải số tiêu chí. Kết quả tổng hợp giữ trạng thái nghiêm trọng nhất, tránh
+kết luận cụm PASS khi một node có lỗi hoặc không đạt. Kiểm tra role cấp cụm yêu
+cầu dữ liệu giữa các node khớp nhau và xác minh chúng thuộc cùng một cụm.
 
-## Prepare the lab before audit
+Tham số `--limit` thu hẹp phạm vi bằng chứng. Khi nghiệm thu toàn cụm, cần chọn
+đủ các node. Các tiêu chí mang nhãn CIS Manual vẫn giữ nhãn này dù phần mềm hỗ
+trợ thu thập và đối chiếu dữ liệu.
 
-1. Use a private cloud network. Permit Cassandra traffic only inside the lab;
-   never expose 7000/9042 to `0.0.0.0/0`. Establish the approved administration path
-   to the controller and verify SSH host keys.
-2. Provision the pinned platform with the TV1 Ansible role after reviewing its
-   explicit opt-in variables. The two old shell installers are retired because
-   they could install a different Java patch. `bootstrap/live-platform.yml` is a
-   **single-node loopback smoke test**, not a three-node cluster provisioner.
-3. Configure and verify the real cluster topology under a reviewed provisioning
-   plan. For 3.6 use a newly built lab with at least two Cassandra DCs, consistent
-   `system_auth` replication, and a policy-approved non-superuser allowed in one
-   DC and denied in the other. One DC cannot prove datacenter isolation.
-4. Prepare `/opt/cis-lab/venv` on every node with `cassandra-driver==3.29.2` and
-   `PyYAML==6.0.3`. The explicit preparation playbook is
-   [audit-runtime.yml](../ansible/audit-runtime.yml). It requires
-   `audit_runtime_install_confirmed=true`; audit itself never installs packages.
-5. For full audit use `--become` and a reviewed noninteractive sudo arrangement.
-   The current probe executes node-local Python as root to read process/config
-   identity. This is a privileged lab audit account, not a least-privilege
-   production collector. Interactive sudo remains available for platform-only
-   preflight, not full audit.
+## Chuẩn bị môi trường trước khi audit
 
-On the Linux controller, from the repository root:
+1. Dùng mạng private trên cloud. Chỉ cho phép lưu lượng Cassandra trong mạng lab;
+   không mở 7000/9042 cho `0.0.0.0/0`. Thiết lập đường quản trị đã được chấp thuận
+   để vào controller và xác minh khóa SSH của các máy.
+2. Dùng role Ansible của TV1 để cài nền tảng đã khóa phiên bản, sau khi rà soát các
+   biến xác nhận triển khai. Hai script cài đặt shell cũ đã ngừng sử dụng vì có
+   thể cài sai bản vá Java. Tệp `bootstrap/live-platform.yml` dùng để **kiểm tra
+   một node biệt lập qua loopback**, không tự dựng cụm ba node.
+3. Cấu hình và kiểm chứng cụm thật theo kế hoạch triển khai đã được rà soát. Với
+   **3.6**, cần dựng lab mới có ít nhất hai datacenter Cassandra, cấu hình sao
+   chép `system_auth` phù hợp và có role thử không mang quyền superuser. Policy
+   phải cho phép role này vào một DC và từ chối ở DC còn lại. Một DC chưa đủ
+   chứng minh khả năng phân tách truy cập giữa các datacenter.
+4. Chuẩn bị `/opt/cis-lab/venv` trên từng node với `cassandra-driver==3.29.2` và
+   `PyYAML==6.0.3`. Playbook [audit-runtime.yml](../ansible/audit-runtime.yml)
+   thực hiện phần này khi người vận hành chủ động đặt
+   `audit_runtime_install_confirmed=true`. Lệnh audit không tự cài gói.
+5. Audit toàn bộ cần `--become` và cơ chế sudo không tương tác đã được rà soát.
+   Bộ thu thập hiện chạy Python trên node với quyền root để đọc thông tin tiến
+   trình và cấu hình. Đây là tài khoản kiểm thử có quyền cao trong lab; chưa phải
+   bộ thu thập với quyền tối thiểu cho hệ thống thực tế. Cách nhập mật khẩu sudo
+   tương tác chỉ hỗ trợ kiểm tra riêng phần platform, không dùng cho audit đầy đủ.
+
+Trên controller Linux, chạy từ thư mục gốc repository:
 
 ```bash
 python3.14 -m venv .venv
@@ -59,30 +66,33 @@ python3.14 -m venv .venv
 python -m pip install -r requirements.txt -r requirements-ansible.txt
 ```
 
-Store operational input outside Git, for example in `$HOME/.config/cis-lab/`:
+Lưu cấu hình vận hành ngoài Git, ví dụ tại `$HOME/.config/cis-lab/`:
 
-* `inventory.yml`: actual node addresses, SSH user/key, `cluster_name`, and optional
-  `cql_port`, `storage_port`, `tls_server_name`, `audit_python` per node. The
-  repository inventory is a development template, not a declaration of deployed IPs.
-* `ssh_config`: verified host aliases and host keys matching inventory aliases.
-  With this option SSH config controls routing; use the same aliases for all modules.
-* `policy.yml`: a lab-specific reviewed copy of [lab.yml](../policies/lab.yml).
-  Record a real approver/date/review deadline. The repository template stays
-  unapproved. Set the Python minimum and per-control update reviews based on
-  evidence, not to make the installed versions pass. A matching pinned Java or
-  Cassandra version alone does not establish that it is current.
-* `credentials.json`: mode **0600**, nonempty `username`/`password`, and optional
-  `datacenter_probe`, `tls`, `internode_tls`. Never pass passwords in argv.
+* `inventory.yml`: IP thật của các node, tài khoản và khóa SSH, `cluster_name`;
+  có thể đặt thêm `cql_port`, `storage_port`, `tls_server_name`, `audit_python`
+  cho từng node. Inventory trong repository chỉ là mẫu phát triển; cần đối chiếu
+  lại với các máy đã triển khai.
+* `ssh_config`: bí danh máy và khóa máy chủ SSH đã xác minh, khớp với inventory.
+  Khi truyền tệp này, SSH dùng cấu hình đó để xác định đường kết nối. Các module
+  phải dùng cùng bộ bí danh.
+* `policy.yml`: bản [lab.yml](../policies/lab.yml) đã được rà soát riêng cho lab.
+  Ghi người duyệt thật, ngày duyệt và hạn rà soát. Mẫu trong repository vẫn chưa
+  được duyệt. Ngưỡng Python và thông tin rà soát cập nhật phải có căn cứ; không
+  chọn giá trị chỉ để máy hiện tại PASS. Java/Cassandra trùng phiên bản đã khóa
+  chưa đủ chứng minh đang đáp ứng yêu cầu cập nhật bảo mật.
+* `credentials.json`: quyền **0600**, có `username` và `password` không rỗng;
+  có thể thêm `datacenter_probe`, `tls`, `internode_tls`. Không truyền mật khẩu
+  trực tiếp qua tham số dòng lệnh.
 
-Credential structure (all values below are placeholders):
+Cấu trúc thông tin đăng nhập dưới đây chỉ là mẫu, không chứa mật khẩu thật:
 
 ```json
 {
   "username": "lab_dba",
-  "password": "<private value supplied outside Git>",
+  "password": "<mật khẩu riêng, lưu ngoài Git>",
   "datacenter_probe": {
     "username": "app_reader",
-    "password": "<private probe value>"
+    "password": "<mật khẩu riêng của tài khoản thử DC>"
   },
   "tls": {
     "ca_file": "/etc/cassandra/tls/ca.crt",
@@ -97,18 +107,18 @@ Credential structure (all values below are placeholders):
 }
 ```
 
-TLS paths above are **on each node**, not the controller. Keep each node's own
-private material outside Git. Certificates must have appropriate DNS/IP SANs.
-The offline certificate script prepares PEM/PKCS12 material only; it does not
-install a Java truststore or activate TLS. For a non-TLS initial audit omit TLS
-material; TLS controls should fail or need review, never be forced to PASS.
+Các đường dẫn TLS trên trỏ tới tệp **trên từng node**, không phải trên controller.
+Mỗi node giữ khóa riêng của mình ngoài Git. Chứng chỉ cần có DNS/IP SAN phù hợp.
+Script tạo chứng chỉ chỉ chuẩn bị tệp PEM/PKCS12; không cài truststore Java hay
+bật TLS. Khi audit ban đầu trên môi trường chưa bật TLS, có thể bỏ phần thông tin
+TLS. Các tiêu chí tương ứng sẽ FAIL hoặc cần rà soát, không được ép thành PASS.
 
-Security-update review shape for 1.2/1.4 under `platform.update_review`:
-`baseline_version`, official `source_url`, UTC `reviewed_at`, UTC `expires_at`,
-real `approved_by`, and `current`. Leave it absent when not reviewed; the result
-is NEEDS_REVIEW. There is no automatic version upgrade.
+Thông tin rà soát cập nhật cho **1.2/1.4** nằm trong `platform.update_review`,
+gồm `baseline_version`, `source_url` chính thức, `reviewed_at` và `expires_at`
+theo UTC, `approved_by` của người duyệt thật và `current`. Khi chưa rà soát, giữ
+trống phần này để kết quả là NEEDS_REVIEW. Công cụ không tự nâng phiên bản.
 
-## Run the unified audit
+## Chạy audit chung
 
 ```bash
 python -m cis_lab preflight \
@@ -125,58 +135,73 @@ python -m cis_lab audit \
   --become --out "$AUDIT_OUT"
 ```
 
-Use a new output directory for every run. Output includes `results.json`,
-`run.json` with provenance hashes and selected nodes, `summary.json`,
-`report.html`, and sanitized successful node observations in `evidence/`.
-Exit codes: **0** all PASS, **1** FAIL, **2** ERROR, **3** incomplete/review.
-Unapproved policy prevents PASS; connection errors remain ERROR.
+Mỗi lần chạy phải chọn thư mục kết quả mới. Kết quả gồm:
 
-Export a printable report or a review-only plan from that same run:
+| Tệp/thư mục | Nội dung |
+| --- | --- |
+| `results.json` | Kết quả chi tiết theo từng tiêu chí và đối tượng kiểm tra |
+| `run.json` | Thông tin lần chạy, các node được chọn và mã băm để truy vết nguồn |
+| `summary.json` | Tổng hợp số lượng và trạng thái |
+| `report.html` | Báo cáo để đọc bằng trình duyệt |
+| `evidence/` | Dữ liệu thu thập thành công từ các node, đã che thông tin bí mật |
+
+Mã thoát của chương trình: **0** nếu tất cả PASS; **1** nếu có FAIL; **2** nếu có
+ERROR; **3** nếu chưa hoàn tất hoặc cần rà soát. Policy chưa duyệt không sinh
+PASS. Lỗi kết nối vẫn được ghi là ERROR.
+
+Tạo báo cáo để in hoặc kế hoạch đề xuất từ chính lần chạy đó:
 
 ```bash
 python -m cis_lab report --input "$AUDIT_OUT/results.json" --out "$AUDIT_OUT/report.pdf"
 python -m cis_lab plan --input "$AUDIT_OUT/results.json" --out "$AUDIT_OUT/plan.json"
 ```
 
-The general `cis_lab apply` remains deliberately disabled because there is no
-approved generic backend. Its dry run only validates review input and never
-changes nodes. TV3's narrowly scoped, signed table-grant revocation remains
-available via `python -m checks.access` and requires a **standalone TV3 live
-audit** with its own provenance; see [TV3 instructions](../checks/access/README.md).
-Do not pass an integrated generic plan to the TV3 backend. Dictionary-export
-roles now prepare candidates only; they do not silently change live YAML,
-passwords, logging or services.
+Lệnh chung `cis_lab apply` vẫn từ chối thực thi vì chưa có bộ thực thi khắc phục
+chung được duyệt. Chế độ `--dry-run` chỉ kiểm tra đầu vào phê duyệt và không thay
+đổi node. Luồng thu hồi quyền trên bảng của TV3 có phạm vi hẹp, dùng chữ ký người
+duyệt và vẫn chạy qua `python -m checks.access`. Luồng này yêu cầu **một lần audit
+TV3 riêng trên môi trường thật**, có dữ liệu truy vết riêng; xem
+[hướng dẫn TV3](../checks/access/README.md).
 
-## Functional evidence and limitations
+Không đưa plan chung của bản tích hợp vào bộ thực thi TV3. Các role hiện chỉ xuất
+dictionary cấu hình ứng viên, không tự thay YAML đang dùng, mật khẩu, logging
+hoặc dịch vụ.
 
-* 2.1/2.2 check the configuration tied to the running process. 3.1 examines
-  effective superusers and a separate approved login administrator. 3.2 first
-  proves a successful independent authenticated connection; only a genuine
-  authentication rejection establishes rejection of the default credential.
-* 4.1 reads live logger levels and persistent Logback XML. 4.2 issues a uniquely
-  marked read-only `LIST ROLES` and checks for that event with `auditlogviewer`.
-  Filters or asynchronous log publication can require review. Audit queries and
-  attempted logins naturally generate new logs; no DDL/DML is issued.
-* 5.1 requires `all`, nonoptional encryption, configured protocol restrictions
-  and verified peer handshakes from every selected node, including Cassandra's
-  `require_endpoint_verification` when required by policy. 5.2 requires a verified
-  TLS CQL login and a separate plaintext native OPTIONS rejection test. A
-  successful TLS 1.2 handshake alone cannot prove old protocols are disabled.
-* A current approved policy, a working multi-DC lab, CA/client material and a
-  real cloud run cannot be manufactured by code or offline fixtures.
-* Historical evidence under `bootstrap/evidence/`, `checks/access/evidence/`
-  and `KetQuaKiemTraNhom/` remains historical. Never combine different runs into
-  one compliance result or treat those files as this integration's live acceptance.
+## Bằng chứng hoạt động và giới hạn
 
-## Acceptance before merging to main
+* **2.1/2.2:** kiểm tra cấu hình gắn với tiến trình đang chạy. **3.1:** kiểm tra
+  superuser hiệu lực và tài khoản quản trị riêng được policy chấp thuận. **3.2:**
+  xác nhận một kết nối đăng nhập độc lập thành công trước; chỉ coi thông tin mặc
+  định bị từ chối khi có lỗi xác thực đúng loại.
+* **4.1:** đọc mức log đang chạy và cấu hình Logback lưu trên đĩa. **4.2:** gửi
+  lệnh chỉ đọc `LIST ROLES` có dấu nhận diện riêng rồi dùng `auditlogviewer`
+  tìm sự kiện tương ứng. Bộ lọc log hoặc độ trễ ghi log có thể khiến kết quả cần
+  rà soát. Truy vấn audit và thử đăng nhập có thể tạo log mới; không thực hiện DDL/DML.
+* **5.1:** yêu cầu mã hóa `all`, không cho phép kết nối không mã hóa, giới hạn
+  phiên bản TLS và xác minh bắt tay TLS từ từng node tới các node còn lại. Công
+  cụ cũng kiểm tra `require_endpoint_verification` theo policy. **5.2:** yêu cầu
+  đăng nhập CQL qua TLS có xác minh chứng chỉ và thử riêng việc từ chối kết nối
+  native OPTIONS không mã hóa. Một lần bắt tay TLS 1.2 thành công chưa chứng
+  minh máy chủ đã tắt các phiên bản TLS cũ.
+* Policy được duyệt còn hiệu lực, lab đa DC hoạt động, chứng chỉ/khóa hợp lệ và
+  một lần chạy cloud thật phải do nhóm chuẩn bị và kiểm chứng; dữ liệu giả lập
+  không thay thế các điều kiện đó.
+* Bằng chứng trong `bootstrap/evidence/`, `checks/access/evidence/` và
+  `KetQuaKiemTraNhom/` thuộc các lần kiểm tra trước. Không gộp nhiều lần chạy thành
+  một kết quả tuân thủ hoặc dùng chúng để nghiệm thu thay cho bản tích hợp này.
 
-Run offline regression tests, review the changes, then audit the same cloud lab
-with all modules. Record controlled compliant/noncompliant cases, missing/expired
-policy, a failed node connection, TLS trust failure, and a two-DC allow/deny case.
-Any deliberate sensitive change must have its own reviewed plan and approval.
-Keep before/after runs separate. Confirm no secrets are in Git or reports.
+## Nghiệm thu trước khi đưa vào main
 
-Tests:
+Chạy bộ kiểm thử hồi quy, rà soát thay đổi, rồi audit đủ các module trên cùng một
+lab cloud. Lưu bằng chứng cho các trường hợp: đạt/không đạt có kiểm soát, thiếu
+hoặc hết hạn policy, một node lỗi kết nối, chứng chỉ TLS không được tin cậy và
+truy cập được/bị từ chối giữa hai DC.
+
+Mọi thay đổi nhạy cảm có chủ đích phải có kế hoạch và phê duyệt riêng. Giữ riêng
+các lần chạy trước/sau; kiểm tra không có mật khẩu, khóa riêng hoặc bí mật trong
+Git và báo cáo.
+
+Các lệnh kiểm thử:
 
 ```bash
 python -m pip install -r requirements-test.txt
@@ -185,10 +210,12 @@ ansible-playbook -i inventories/dev.yml ansible/site.yml --syntax-check
 ansible-playbook -i inventories/dev.yml ansible/audit-runtime.yml --syntax-check
 ```
 
-Run the collector suite on Linux/WSL; native Windows lacks `grp`/`fcntl`.
+Chạy bộ kiểm thử collector trên Linux/WSL. Windows thuần không có các thư viện
+`grp` và `fcntl` mà bộ thu thập cần.
 
-Implementation details were checked against the pinned upstream sources:
+Chi tiết triển khai đã được đối chiếu với mã nguồn đúng bản Cassandra 4.0.19:
 [AuditLogOptions](https://github.com/apache/cassandra/blob/cassandra-4.0.19/src/java/org/apache/cassandra/audit/AuditLogOptions.java)
-and [EncryptionOptions](https://github.com/apache/cassandra/blob/cassandra-4.0.19/src/java/org/apache/cassandra/config/EncryptionOptions.java).
-An explicit non-generic `protocol` can add to `accepted_protocols`; the checker
-evaluates both fields rather than assuming that the list overrides the scalar.
+và [EncryptionOptions](https://github.com/apache/cassandra/blob/cassandra-4.0.19/src/java/org/apache/cassandra/config/EncryptionOptions.java).
+Trường `protocol` chỉ định một phiên bản cụ thể có thể được cộng vào
+`accepted_protocols`; checker xét cả hai trường, không giả định danh sách ghi đè
+giá trị đơn.
