@@ -168,7 +168,13 @@ liệu từ các endpoint liên quan.
 Không tự quy định tỷ lệ chấm, mốc nộp hoặc tuyên bố một tỷ lệ hoàn thành nếu chưa
 có rubric chính thức và bằng chứng tương ứng.
 
-## 7. Điều phối bốn VM AWS dùng chung
+## 7. Điều phối bốn VM cloud dùng chung
+
+Hạ tầng tích hợp đã tạo trên Azure ngày 13/12/2026, xem `docs/AZURE-LAB.md`.
+Các quy tắc dùng chung vẫn áp dụng; không tự sửa/dừng các lab khác trong cùng
+subscription. Nhóm riêng là `rg-cis-audit-20261213`. Controller dùng dải private
+192.168.57.0/24, ba node Cassandra dùng 192.168.56.0/24, nối VNet peering do quota
+không đủ bốn VM trong một vùng. Chưa áp dụng hardening CIS lên các VM mới.
 
 * Một tài khoản AWS sở hữu tài nguyên không có nghĩa dùng chung root AWS, MFA,
   access key hay private key SSH. Cấp danh tính/quyền phù hợp cho từng người.

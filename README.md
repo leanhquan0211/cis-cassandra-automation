@@ -12,7 +12,7 @@ trong [ma trận tiêu chí](docs/CIS-CONTROLS.md).
 ## Mô hình hoạt động
 
 Môi trường mục tiêu gồm **một controller và một cụm Cassandra ba node**, có thể
-triển khai trên bốn VM AWS dùng chung:
+triển khai trên bốn VM cloud dùng chung (AWS hoặc Azure):
 
 ```mermaid
 flowchart LR
@@ -135,6 +135,7 @@ nhau thành một báo cáo tuân thủ và không coi dữ liệu giả lập l
 ## Tài liệu
 
 * [Ma trận yêu cầu CIS và cách kiểm chứng](docs/CIS-CONTROLS.md).
-* [Mô hình AWS dùng chung và luồng kiểm thử](docs/SHARED-LAB.md).
+* [Mô hình cloud dùng chung và luồng kiểm thử](docs/SHARED-LAB.md).
+* [Lab Azure đã tạo và lộ trình audit trước/sau](docs/AZURE-LAB.md).
 * [Chuẩn bị môi trường, credential và lệnh chạy](docs/INTEGRATION.md).
 * [Phân công, giao task và quy tắc cộng tác](AGENTS.md).

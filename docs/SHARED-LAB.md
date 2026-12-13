@@ -1,8 +1,10 @@
-# Luồng kiểm thử trên cụm AWS dùng chung
+# Luồng kiểm thử trên hạ tầng cloud dùng chung
 
 ## Một môi trường chung gồm những gì?
 
-Nhóm dự kiến dùng **một tài khoản AWS sở hữu tài nguyên, bốn VM EC2**:
+Mô hình dùng **một tài khoản/subscription sở hữu tài nguyên, bốn VM**. Bản thiết
+kế ban đầu dùng AWS/EC2; ngày 13/12/2026 đã tạo hạ tầng Azure tương ứng, xem
+[trạng thái lab Azure](AZURE-LAB.md). Luồng kiểm thử dưới đây áp dụng cho cả hai.
 
 | Máy | Vai trò |
 | --- | --- |
@@ -17,7 +19,7 @@ gia lưu dữ liệu và không được tính là node thứ tư của cụm Ca
 ```mermaid
 flowchart TB
     TEAM["Laptop của bốn thành viên"] -->|"Đăng nhập qua đường quản trị đã duyệt"| CTRL
-    subgraph AWS["Tài khoản AWS của nhóm — mạng private dùng chung"]
+    subgraph CLOUD["Tài khoản/subscription cloud — mạng private dùng chung"]
         CTRL["ctrl-dev: chạy công cụ audit"]
         CTRL -->|"SSH: bộ thu thập trên node"| N1["cass-dev1"]
         CTRL -->|"SSH"| N2["cass-dev2"]
@@ -28,10 +30,10 @@ flowchart TB
     end
 ```
 
-Một tài khoản AWS sở hữu cả bốn máy không có nghĩa bốn người dùng chung mật khẩu
-root AWS hoặc cùng một access key. Cấp danh tính/quyền quản trị riêng khi cần;
-người chỉ chạy kiểm thử có thể chỉ cần quyền truy cập controller, không nhất
-thiết cần AWS Console. Xem [khuyến nghị danh tính AWS](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html).
+Dùng chung subscription Azure hoặc tài khoản AWS không có nghĩa dùng chung
+credential quản trị. Cấp danh tính/quyền riêng khi cần; người chỉ chạy kiểm thử
+có thể chỉ cần quyền truy cập controller, không nhất thiết cần Azure Portal hoặc
+AWS Console. Với AWS, xem thêm [khuyến nghị danh tính](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html).
 
 Các node Cassandra dùng kết nối private. Security group cho 7000/9042 chỉ cho
 phép nguồn phù hợp bên trong lab, không mở ra Internet. Đường quản trị từ laptop
