@@ -125,7 +125,9 @@ def _evaluate(control, facts, policy):
         version = _version(data["version"])
         minimum = _required(policy, "minimum_python_version")
         good = version >= _version(minimum)
-        return good, data, {"minimum_python_version": minimum}, "Python version compared with explicit policy minimum"
+        if good:
+            _update_review(policy, control, data["version"])
+        return good, data, {"minimum_python_version": minimum}, "Python minimum and recorded supported-update review checked"
     if control == "1.4":
         data = _fact(facts, "cassandra")
         if policy.get("required_cassandra_major", "4.0") != "4.0":

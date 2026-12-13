@@ -7,6 +7,12 @@ mật. Chỉ đưa vào `main` sau khi rà soát và nghiệm thu trên môi tr�
 
 ## Phạm vi và mô hình hoạt động
 
+Phạm vi `node/cluster` là cách dự án tổ chức báo cáo, không phải trường phân loại
+do CIS quy định. Xem [ma trận đối chiếu CIS](CIS-CONTROLS.md) để phân biệt thủ tục
+CIS với phần policy tăng cường; xem [luồng lab dùng chung](SHARED-LAB.md) để biết
+cách kiểm thử riêng và chạy full. Phân công và quy tắc phối hợp nằm trong
+[AGENTS.md](../AGENTS.md).
+
 Máy điều khiển (controller) chạy công cụ dòng lệnh, Ansible và bộ xuất báo cáo.
 Thư viện kết nối Cassandra chạy trong môi trường Python 3.10 riêng trên từng node.
 Bộ thu thập dùng chung kết nối SSH theo inventory hoặc bí danh máy đã xác minh,
@@ -113,7 +119,7 @@ Script tạo chứng chỉ chỉ chuẩn bị tệp PEM/PKCS12; không cài trus
 bật TLS. Khi audit ban đầu trên môi trường chưa bật TLS, có thể bỏ phần thông tin
 TLS. Các tiêu chí tương ứng sẽ FAIL hoặc cần rà soát, không được ép thành PASS.
 
-Thông tin rà soát cập nhật cho **1.2/1.4** nằm trong `platform.update_review`,
+Thông tin rà soát cập nhật cho **1.2/1.3/1.4** nằm trong `platform.update_review`,
 gồm `baseline_version`, `source_url` chính thức, `reviewed_at` và `expires_at`
 theo UTC, `approved_by` của người duyệt thật và `current`. Khi chưa rà soát, giữ
 trống phần này để kết quả là NEEDS_REVIEW. Công cụ không tự nâng phiên bản.

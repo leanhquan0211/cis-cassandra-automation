@@ -2,7 +2,13 @@
 
 > **MỤC ĐÍCH TÀI LIỆU:**
 > Tài liệu này là bản quy ước kỹ thuật tối cao dành cho các AI Agent (ChatGPT, Claude, Gemini, Copilot, Cursor, Windsurf, v.v.) đang hỗ trợ bất kỳ thành viên nào trong nhóm 4 người (`TV1`, `TV2`, `TV3`, `TV4`).
-> Mọi Agent khi được nạp vào codebase này **BẮT BUỘC PHẢI ĐỌC VÀ TUÂN THỦ TUYỆT ĐỐI** các quy tắc dưới đây nhằm đảm bảo các thành viên làm việc độc lập 100% không bao giờ xảy ra xung đột mã nguồn (Git conflict) hay đè cấu hình của nhau.
+> Mọi Agent khi làm việc với repository **BẮT BUỘC PHẢI ĐỌC** quy tắc dưới đây.
+> Phân quyền mã nguồn và điều phối lab giúp giảm xung đột; không được hiểu rằng
+> mỗi thành viên sở hữu riêng một VM hoặc việc phân thư mục bảo đảm không có lỗi tích hợp.
+
+Đây là nơi lưu **phân công thành viên, quyền sửa mã, giao task và quy tắc phối
+hợp**. README mô tả sản phẩm; các tài liệu kỹ thuật trong `docs/` mô tả tiêu chí
+và cách vận hành. Không chép lại quy định phân công vào README.
 
 ---
 
@@ -16,6 +22,25 @@ Mỗi Agent chỉ được phép tạo, chỉnh sửa và xóa các file nằm t
 | **TV2** *(Đoàn Thanh Đệ)* | Xác thực (Auth), Phân quyền cơ bản, Helper CQL | • `ansible/roles/auth/`<br>• `checks/auth/`<br>• `cis_lab/connection.py` | `checks/platform/`<br>`checks/access/`<br>`checks/observability_tls/`<br>`config/render.py` |
 | **TV3** *(Đoàn Văn Tài)* | Chính sách (Policy), Rà soát quyền, Report & Schema | • `policies/`<br>• `schemas/`<br>• `checks/access/`<br>• `cis_lab/report.py` | `checks/platform/`<br>`checks/auth/`<br>`checks/observability_tls/`<br>`config/render.py` |
 | **TV4** *(Lê Anh Quân)* | Log, Audit Log, Mã hóa đường truyền TLS | • `ansible/roles/observability_tls/`<br>• `checks/observability_tls/` | `checks/platform/`<br>`checks/auth/`<br>`checks/access/`<br>`cis_lab/connection.py`<br>`cis_lab/report.py` |
+
+### 1.1. Phần dùng chung và ngoại lệ tích hợp
+
+* TV1 phụ trách thêm các tệp điều phối `cis_lab/__main__.py`,
+  `cis_lab/contracts.py`, `cis_lab/assessment.py`; thay đổi contract phải phối hợp
+  với TV3 và các module sử dụng nó. TV3 phụ trách role xuất dictionary tại
+  `ansible/roles/access_policy/` cùng vùng policy/access hiện có.
+* `README.md`, `docs/`, `inventories/`, các tệp requirements, kiểm thử tích hợp
+  tại `tests/` và phần chuẩn bị audit dùng chung cần được chủ repository điều
+  phối, có người phụ trách liên quan rà soát; không tự nhận quyền sở hữu các tệp này.
+* Chủ repository có thể **chỉ định rõ** một đợt sửa xuyên phần để tích hợp. Khi
+  đã có chỉ định trong phiên làm việc, Agent được thực hiện đúng phạm vi đó trên
+  nhánh tích hợp và phải ghi vào nhật ký. Không cần hỏi lại cùng một quyền đã cấp.
+* Ngày 13/12/2026, chủ repository/TV4 đã cho phép tích hợp cả bốn phần trên
+  `integration/full-audit`, sửa lỗi và chuẩn bị audit; chưa cho phép tự đưa vào
+  `main` hoặc áp dụng thay đổi nhạy cảm lên VM. Đây không phải quyền áp dụng mọi
+  thay đổi cho những phiên làm việc không có cùng phạm vi.
+* Việc thành viên tạm ngưng làm việc **không tự cấp quyền** sửa phần của họ.
+  Quyền tích hợp nêu trên xuất phát từ chỉ định của chủ repository.
 
 ---
 
@@ -77,7 +102,10 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
    * `cass-dev1` (Cassandra Node 1): `192.168.56.11`
    * `cass-dev2` (Cassandra Node 2): `192.168.56.12`
    * `cass-int3` (Cassandra Node 3): `192.168.56.13`
-2. **Nếu Cloud cấp IP ngẫu nhiên:** Agent chỉ cần cập nhật IP vào file `inventories/dev.yml` và biến `allowed_node_networks` trong `policies/lab.yml`. Không hardcode IP trực tiếp trong code Python.
+2. **Nếu Cloud cấp IP ngẫu nhiên:** Cập nhật inventory và `allowed_node_networks`
+   trong policy dùng cho lần chạy. `inventories/dev.yml` và `policies/lab.yml` là
+   mẫu trong repo; cấu hình vận hành riêng có thể để ngoài Git theo runbook.
+   Không hardcode IP thật trong code Python.
 3. **Tường lửa (Cloud Security Group):**
    * Chỉ mở cổng `22` (SSH), `7000` (Inter-node cluster), `9042` (CQL transport) **trong nội bộ dải VPC**.
    * **CẤM** mở cổng `7000` và `9042` ra Internet công cộng (`0.0.0.0/0`).
@@ -101,3 +129,91 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
      * TV2: `feature/auth`
      * TV3: `feature/access-policy`
      * TV4: `feature/observability-tls`
+
+   TV1 hiện có nhánh `feature/bui-cao-minh-quan` trên remote; không tự xóa/đổi tên
+   nhánh này để khớp tên đề xuất. Đợt tích hợp đã được chủ repository chỉ định dùng
+   `integration/full-audit` từ `origin/main`; không biến nhánh tích hợp thành main.
+
+---
+
+## 6. Phân công kiểm thử và trình bày trên lab dùng chung
+
+Phân chia theo **module/tiêu chí**, không chia mỗi người một node riêng. Cả bốn
+người được sử dụng cùng controller và ba node trong phạm vi truy cập được cấp.
+Mỗi người phải đọc hiểu code phần mình, chạy kiểm thử và giải thích kết quả,
+điều kiện policy cùng giới hạn tự động hóa.
+
+| Thành viên | Module / mã tiêu chí | Nhiệm vụ ở giai đoạn tích hợp |
+| --- | --- | --- |
+| **TV1 — Bùi Cao Minh Quân** | `platform`: **1.1–1.6, 3.4** | Kiểm tra nền tảng cả ba node, phiên bản/JVM/Python và nguồn rà soát cập nhật, UID/GID, tài khoản dịch vụ, sudo/quyền OS, đồng bộ giờ. Giải thích runner, scope và renderer; hỗ trợ dựng lab và kết nối. |
+| **TV2 — Đoàn Thanh Đệ** | `auth`: **2.1, 2.2, 3.1, 3.2** | Kiểm tra auth trên cả ba endpoint, quản trị thay thế, superuser ngoài policy, mật khẩu mặc định và lỗi đăng nhập/mạng/TLS. Đọc hiểu dữ liệu CQL và cách phân loại lỗi; phối hợp trước thay đổi auth/password. |
+| **TV3 — Đoàn Văn Tài** | `access`: **3.3, 3.5, 3.6, 3.7, 3.8** | Chuẩn bị policy để người có thẩm quyền duyệt, kiểm tra quyền kế thừa, role/superuser và mạng; chuẩn bị thử hai DC của nhóm. Giải thích schema, báo cáo, bằng chứng Manual và luồng thu hồi quyền có chữ ký. |
+| **TV4 — Lê Anh Quân** | `observability_tls`: **4.1, 4.2, 5.1, 5.2** | Kiểm tra log/audit trên từng node, TLS liên node/client và xác minh chứng chỉ; giải thích điều kiện tăng cường so với PDF CIS. Là chủ repository điều phối nhánh tích hợp, lịch thay đổi và lượt audit full. |
+
+Không có quy định “một thành viên chỉ chạy checker trên một VM”. Kiểm tra cấp
+node phải chạy trên đủ máy thuộc phạm vi nghiệm thu; kiểm tra cấp cụm cần đủ dữ
+liệu từ các endpoint liên quan.
+
+### 6.1. Đầu ra bắt buộc khi bàn giao một phần
+
+1. Commit mã nguồn và mã CIS đã kiểm tra; dẫn tới collector/evaluator liên quan.
+2. Câu lệnh tái hiện, phiên bản policy, topology và phạm vi máy đã chọn.
+3. Thư mục kết quả/mã lần chạy; bằng chứng trường hợp đúng, sai và lỗi thu thập
+   phù hợp tiêu chí. Nêu rõ dữ liệu giả lập hay VM thật.
+4. Với mục M: nhận xét con người, căn cứ phê duyệt policy, ngoại lệ và việc còn
+   thiếu. Không tự đổi nhãn CIS hoặc sửa trạng thái JSON cho đẹp báo cáo.
+5. Giải thích ngắn để trình bày: CIS yêu cầu gì, nhóm thêm điều kiện gì, code đọc
+   dữ liệu nào, vì sao kết luận, tình huống nào cần rà soát.
+
+Không tự quy định tỷ lệ chấm, mốc nộp hoặc tuyên bố một tỷ lệ hoàn thành nếu chưa
+có rubric chính thức và bằng chứng tương ứng.
+
+## 7. Điều phối bốn VM AWS dùng chung
+
+* Một tài khoản AWS sở hữu tài nguyên không có nghĩa dùng chung root AWS, MFA,
+  access key hay private key SSH. Cấp danh tính/quyền phù hợp cho từng người.
+  Không phải ai chạy audit cũng cần quyền quản trị AWS.
+* Mỗi thành viên dùng tài khoản SSH, thư mục và môi trường Python riêng trên
+  controller. Không đổi branch/pull/sửa checkout đang được người khác dùng để chạy.
+* Chốt một commit tích hợp và bộ đầu vào được duyệt cho lượt nghiệm thu; giữ ổn
+  định code, cấu hình, role/quyền và topology trong thời gian đó.
+* Audit chỉ đọc có thể chạy cùng lúc khi lab ổn định, nhưng ưu tiên nối tiếp khi
+  đang thử lỗi hoặc log để dễ truy vết. Audit vẫn sinh log và tạo tải.
+* Đổi mật khẩu/auth, cấp/thu hồi quyền, bật/tắt audit/TLS, đổi interface/DC hoặc
+  restart phải đăng ký lượt thay đổi với người điều phối. Không chạy chồng các
+  kịch bản làm thay đổi trạng thái lab.
+* Mỗi lượt thay đổi phải ghi người vận hành, mục tiêu/node, thời gian, commit,
+  plan/approval khi nhạy cảm, trạng thái trước/sau, cách khôi phục và việc đã bàn
+  giao lại lab. Không nhét password/khóa riêng vào nhật ký.
+* Đăng ký lượt có thể thực hiện qua kênh nhóm và ghi vào nhật ký chung theo ngày;
+  đây là quy tắc phối hợp, chưa phải một dịch vụ khóa lab được code tự cưỡng chế.
+* Mỗi lần chạy dùng thư mục kết quả mới, có mã lần chạy riêng. Không ghi đè kết
+  quả của người khác. Lượt full là một lần chạy riêng, không ghép bốn kết quả riêng.
+
+## 8. Giao task cho Agent sau khi đã tích hợp
+
+Mỗi task cần nêu thành viên/phạm vi sửa, nhánh làm việc, mã tiêu chí, commit gốc,
+lab dùng chung và trạng thái được phép tác động, đầu vào policy, phép thử và đầu
+ra mong đợi. Agent đọc tài liệu kỹ thuật trước khi kết luận hoặc sửa hành vi.
+
+* **TV1:** nghiệm thu `platform` trên đủ ba node; bổ sung bằng chứng rà soát
+  cập nhật và quyền OS. Không tự nâng Java/Python/Cassandra để ép kết quả đạt.
+* **TV2:** nghiệm thu `auth` trên đủ ba node, cả khi TLS đã bật; phải phân biệt
+  xác thực bị từ chối với lỗi kết nối. Không tự đổi password/thu hồi admin.
+* **TV3:** nghiệm thu `access`, giải thích quyết định Manual và policy; thử DC
+  trên lab đã dựng đúng topology. Không đổi DC của node đang có dữ liệu để né
+  việc chuẩn bị lab hoặc tự revoke quyền.
+* **TV4:** nghiệm thu log/audit/TLS trên cùng cụm; giữ xác minh chứng chỉ, lưu
+  bằng chứng sự kiện thật và phối hợp trước mọi restart/chuyển trạng thái TLS.
+* **Tích hợp:** chỉ thực hiện sửa xuyên phần khi chủ repository đã cấp phạm vi;
+  chạy regression, review rồi mới đề xuất đưa vào main. Không tự tạo approval thật.
+
+Nhật ký theo ngày nằm trong `docs/WORKLOG-YYYY-MM-DD.md`. Mỗi đợt ghi công việc,
+phép kiểm thử, kết quả, phạm vi bằng chứng và việc còn lại. Không dùng nhật ký
+thay thế hồ sơ audit thật.
+
+Tài liệu đọc kèm:
+
+* [Ma trận yêu cầu và phép kiểm tra CIS](docs/CIS-CONTROLS.md).
+* [Luồng kiểm thử trên lab dùng chung](docs/SHARED-LAB.md).
+* [Chuẩn bị môi trường và lệnh audit](docs/INTEGRATION.md).

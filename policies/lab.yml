@@ -17,7 +17,7 @@ review_due: null
 platform:
   # Human decisions, not defaults chosen to make the current VM pass.
   minimum_python_version: null
-  update_review: {} # 1.2/1.4: source_url, baseline_version, reviewed_at, expires_at, approved_by, current
+  update_review: {} # 1.2/1.3/1.4: source_url, baseline_version, reviewed_at, expires_at, approved_by, current
   dedicated_user: "cassandra"
   dedicated_group: "cassandra"
   disallowed_users: ["root"]

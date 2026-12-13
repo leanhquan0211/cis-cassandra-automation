@@ -13,15 +13,18 @@ from checks.auth.checker import run_all_checks
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def audit(tmp_path, policy, fixture):
+def audit(tmp_path, policy, fixture, modules=None):
     policy_path, facts = tmp_path / "policy.yml", tmp_path / "facts.json"
     policy_path.write_text(yaml.safe_dump(policy))
     facts.write_text(json.dumps(fixture))
     out = tmp_path / "run"
+    arguments = ["audit", "--inventory", str(ROOT / "inventories/dev.yml"),
+                 "--policy", str(policy_path), "--fixture", str(facts), "--out", str(out)]
+    if modules:
+        arguments += ["--modules", modules]
     with patch("subprocess.run", side_effect=AssertionError("Offline audit must not spawn processes")), \
             patch("socket.socket", side_effect=AssertionError("Offline audit must not connect")):
-        code = cli.main(["audit", "--inventory", str(ROOT / "inventories/dev.yml"),
-                         "--policy", str(policy_path), "--fixture", str(facts), "--out", str(out)])
+        code = cli.main(arguments)
     return code, out, json.loads((out / "results.json").read_text())
 
 
@@ -122,3 +125,25 @@ def test_short_or_username_equal_secret_is_always_masked():
     from cis_lab.connection import _mask
     assert "tiny" not in _mask("password=tiny", "tiny", "tiny")
     assert "123" not in _mask("password=123", "123")
+
+
+def test_cis_3_1_rejects_unapproved_superuser_even_without_vendor_admin(full_fixture, full_policy):
+    facts = full_fixture["nodes"]["cass-dev1"]
+    facts["assessment"]["roles"]["roles"].append(
+        {"role": "rogue_admin", "is_superuser": True, "can_login": True, "member_of": []})
+    rows = run_all_checks("node", full_policy, facts=facts)
+    assert next(row for row in rows if row["control_id"] == "3.1")["status"] == "FAIL"
+
+
+def test_python_minimum_alone_does_not_prove_cis_update_compliance(full_fixture, full_policy):
+    from checks.platform.checker import run_all_checks as platform_checks
+    full_policy["platform"]["update_review"].pop("1.3")
+    rows = platform_checks("node", full_policy, facts=full_fixture["nodes"]["cass-dev1"])
+    assert next(row for row in rows if row["control_id"] == "1.3")["status"] == "NEEDS_REVIEW"
+
+
+@pytest.mark.parametrize("module,count", [("platform", 21), ("auth", 12), ("access", 7), ("observability_tls", 10)])
+def test_individual_module_runs_on_shared_cluster(tmp_path, full_policy, full_fixture, module, count):
+    code, out, rows = audit(tmp_path, full_policy, full_fixture, modules=module)
+    assert code == 0 and len(rows) == count
+    assert {row["control_id"] for row in rows} == set(cli.REGISTRY[module][1])

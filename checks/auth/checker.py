@@ -42,6 +42,9 @@ def _separate_admin(facts, policy):
         return "NEEDS_REVIEW", actual, None, "Approved replacement administrators are missing"
     if "cassandra" in actual["effective_superusers"]:
         return "FAIL", actual, expected, "Vendor default role still has effective superuser privileges"
+    unauthorized = sorted(set(actual["effective_superusers"]) - set(expected))
+    if unauthorized:
+        return "FAIL", {**actual, "unauthorized": unauthorized}, expected, "Unapproved effective superuser roles exist"
     ready = any(name != "cassandra" and name in roles and roles[name]["can_login"] and
                 name in actual["effective_superusers"] for name in expected)
     return ("PASS" if ready else "FAIL"), actual, expected, "Default role separated from a policy-approved login administrator"

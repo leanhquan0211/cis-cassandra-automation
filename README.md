@@ -1,165 +1,140 @@
-# CIS Apache Cassandra 4.0 Security Automation Framework (`cis_lab`)
+# Công cụ đánh giá bảo mật Apache Cassandra 4.0
 
-Hệ thống công cụ tự động hóa đánh giá, đối chiếu chính sách và khắc phục cấu hình an toàn thông tin cho **Apache Cassandra 4.0** dựa trên chuẩn **CIS Apache Cassandra 4.0 Benchmark v1.3.0**.
+`cis_lab` hỗ trợ thu thập bằng chứng, đánh giá cấu hình Cassandra theo **CIS
+Apache Cassandra 4.0 Benchmark v1.3.0** và policy của lab, lập kế hoạch khắc phục
+để rà soát và xuất báo cáo JSON/HTML/PDF.
 
-> **Nhánh tích hợp:** xem [hướng dẫn audit chung](docs/INTEGRATION.md) cho contract,
-> dependencies, policy/credential riêng và lệnh chạy hiện hành. Có checker cho đủ
-> 20 mã; vẫn cần nghiệm thu trên cụm cloud thật. Plan chung chỉ để review; generic
-> apply chưa có backend. Role auth/TLS chỉ xuất dictionary ứng viên. Các báo cáo
-> và worklog cũ không phải kết quả nghiệm thu của nhánh tích hợp.
+Nhánh `integration/full-audit` có bộ kiểm tra cho **20 mã tiêu chí**. Bản tích hợp
+đã được kiểm thử bằng dữ liệu giả lập; vẫn cần nghiệm thu trên cụm cloud thật.
+Một số điều kiện policy của dự án chặt hơn thủ tục audit CIS, được ghi riêng
+trong [ma trận tiêu chí](docs/CIS-CONTROLS.md).
 
----
+## Mô hình hoạt động
 
-## 1. Phân công Trách nhiệm & Quyền sở hữu (Team & Ownership Matrix)
+Môi trường mục tiêu gồm **một controller và một cụm Cassandra ba node**, có thể
+triển khai trên bốn VM AWS dùng chung:
 
-Dự án áp dụng mô hình **Phân quyền độc lập theo thư mục (Zero-Cross-Boundary)** để 4 thành viên và các AI Agent có thể làm việc song song 100% mà không gây xung đột Git hay đè file cấu hình:
-
-| Thành viên                  |   Mã   | Vai trò chính                                                     | Thư mục sở hữu (Chỉ người này được sửa)                                                                |         Tiêu chí CIS phụ trách         |
-| :---------------------------- | :-----: | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------- | :-----------------------------------------: |
-| **Bùi Cao Minh Quân** | `TV1` | Nền tảng Linux, Bootstrap, Runner chung, Config Renderer          | • `bootstrap/`• `ansible/roles/platform/`• `checks/platform/`• `config/render.py`• `cis_lab/cli.py` | **1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 3.4** |
-| **Đoàn Thanh Đệ**   | `TV2` | Xác thực (Authentication), Phân quyền cơ bản, Helper CQL      | • `ansible/roles/auth/`• `checks/auth/`• `cis_lab/connection.py`                                          |        **2.1, 2.2, 3.1, 3.2**        |
-| **Đoàn Văn Tài**    | `TV3` | Chính sách bảo mật (Policy), Rà soát quyền, Report HTML/JSON | • `policies/`• `schemas/`• `checks/access/`• `cis_lab/report.py`                                       |      **3.3, 3.5, 3.6, 3.7, 3.8**      |
-| **Lê Anh Quân**       | `TV4` | Ghi log hệ thống, Audit Log, Mã hóa đường truyền TLS        | • `ansible/roles/observability_tls/`• `checks/observability_tls/`                                            |        **4.1, 4.2, 5.1, 5.2**        |
-
-> ⚠️ **Quy tắc vàng cho các thành viên và AI Agent:**
-> Chỉ được commit/chỉnh sửa file trong thư mục mình sở hữu. Tuyệt đối không sửa code của thư mục thành viên khác. Mọi Agent hỗ trợ phải đọc kỹ [AGENTS.md](file:///n:/OneDrive/UIT/HK1/NT542/Doan/AGENTS.md).
-
----
-
-## 2. Kiến trúc Môi trường & Hạ tầng Lab (Cloud hoặc VMware)
-
-Dự án chính thức chấp thuận 2 phương án hạ tầng để giải phóng tài nguyên phần cứng cá nhân:
-
-### Phương án A (Khuyến nghị): Máy ảo trên Cloud (AWS / GCP / Azure / VPS)
-
-* **Lý do:** Tránh việc laptop cá nhân không đủ RAM để chạy đồng thời 4 máy ảo.
-* **Cấu hình mạng VPC (Virtual Private Cloud):**
-  * Tạo một Subnet Private với dải mạng: `192.168.56.0/24`.
-  * Gán Static Private IP cho các máy ảo như sau:
-    * `ctrl-dev` (Controller điều phối): `192.168.56.10` (Ubuntu 26.04 hoặc 24.04 / 22.04 LTS)
-    * `cass-dev1` (Cassandra Node 1): `192.168.56.11` (Ubuntu 22.04 LTS, JDK 8 Temurin, Cassandra 4.0.19)
-    * `cass-dev2` (Cassandra Node 2 - test TLS): `192.168.56.12`
-    * `cass-int3` (Cassandra Node 3 - tích hợp): `192.168.56.13`
-  * *(Lưu ý: Nếu Cloud cấp IP ngẫu nhiên, chỉ cần cập nhật IP vào `inventories/dev.yml` và biến `allowed_node_networks` trong `policies/lab.yml`).*
-* **Tường lửa (Cloud Security Group):**
-  * Mở cổng `22` (SSH) từ máy Controller tới các Node.
-  * Mở cổng `7000` (Giao tiếp cụm Cassandra) và `9042` (CQL native transport) **chỉ trong nội bộ subnet VPC**.
-  * CẤM mở cổng `7000` và `9042` ra Internet công cộng (`0.0.0.0/0`).
-
-### Phương án B: VMware Workstation Pro (Nội bộ)
-
-* Máy tính cần tối thiểu 16GB–24GB RAM.
-* Card 1: NAT (tải package). Card 2: Custom Host-only VMnet1 (`192.168.56.0/24`, tắt DHCP).
-
----
-
-## 3. Cấu trúc Thư mục Dự án
-
-```text
-cis-cassandra-automation/
-├── ansible/                          # Playbook và Roles tự động hóa
-│   ├── site.yml                      # Playbook tổng hợp chạy các role theo thứ tự (TV1)
-│   └── roles/
-│       ├── platform/                 # Cài đặt nền tảng, systemd, user cassandra, NTP (TV1)
-│       ├── auth/                     # Cấu hình PasswordAuthenticator, đổi pass cassandra (TV2)
-│       └── observability_tls/        # Cấu hình Logback, BinAuditLogger, OpenSSL & TLS (TV4)
-├── bootstrap/                        # Script cài đặt Cassandra 4.0.19 tarball ban đầu (TV1)
-├── checks/                           # Module Python thực hiện đánh giá (Collectors & Evaluators)
-│   ├── platform/                     # 1.1 - 1.6, 3.4 (TV1)
-│   ├── auth/                         # 2.1, 2.2, 3.1, 3.2 (TV2)
-│   ├── access/                       # 3.3, 3.5, 3.6, 3.7, 3.8 (TV3)
-│   └── observability_tls/            # 4.1, 4.2, 5.1, 5.2 (TV4)
-├── cis_lab/                          # Core Package Python của hệ thống
-│   ├── __init__.py
-│   ├── cli.py                        # Điểm vào dòng lệnh (CLI runner) (TV1)
-│   ├── connection.py                 # Helper kết nối CQL driver trên node (TV2)
-│   └── report.py                     # Render báo cáo report.html và results.json (TV3)
-├── config/
-│   └── render.py                     # Bộ ghép cấu hình cassandra.yaml theo namespace an toàn (TV1)
-├── policies/
-│   └── lab.yml                       # File chính sách bảo mật chuẩn của nhóm (TV3)
-├── schemas/
-│   └── results.json                  # JSON Schema 1.0 chuẩn cho output đánh giá (TV3)
-├── inventories/
-│   └── dev.yml                       # Danh sách máy chủ và IP kết nối Ansible
-├── approvals/                        # Chứa các file approval đã ký duyệt trước khi apply
-├── artifacts/                        # Thư mục chứa kết quả run (results.json, report.html, plan.json)
-├── AGENTS.md                         # Hướng dẫn và rào chắn kỹ thuật cho AI Agent
-└── README.md                         # Tài liệu hướng dẫn sử dụng
+```mermaid
+flowchart LR
+    L["Máy người vận hành"] -->|"Đăng nhập quản trị"| C["Controller: CLI và báo cáo"]
+    C -->|"SSH: thu thập trên node"| N1["cass-dev1"]
+    C -->|"SSH"| N2["cass-dev2"]
+    C -->|"SSH"| N3["cass-int3"]
+    N1 <-->|"Cassandra"| N2
+    N2 <-->|"Cassandra"| N3
+    N3 <-->|"Cassandra"| N1
 ```
 
----
+Controller chạy chương trình điều phối; bộ thu thập CQL chạy trong môi trường
+Python riêng trên node. Công cụ dùng kết nối private, giữ xác minh khóa SSH và
+chứng chỉ TLS. Controller không phải node dữ liệu của cụm Cassandra.
 
-## 4. Quy ước Hợp nhất Cấu hình `cassandra.yaml` (Namespace Rules)
+## Chức năng
 
-Để tránh tình trạng ghi đè hoặc xung đột file cấu hình trung tâm `/etc/cassandra/cassandra.yaml`, các thành viên chỉ được định nghĩa các khóa cấu hình thuộc thẩm quyền:
+| Thành phần | Chức năng |
+| --- | --- |
+| `preflight` | Kiểm tra kết nối và điều kiện nền tảng trước audit |
+| `audit` | Chạy toàn bộ hoặc một số module, thu thập và đánh giá, lưu kết quả và báo cáo HTML |
+| `plan` | Tạo kế hoạch đề xuất từ các mục FAIL; không thay đổi hệ thống |
+| `report` | Xuất lại báo cáo HTML hoặc PDF từ kết quả của cùng một lần audit |
+| Renderer cấu hình | Ghép dictionary ứng viên có kiểm soát khóa; không tự ghi đè cấu hình đang dùng |
+| Khắc phục quyền phạm vi hẹp | Module access có luồng riêng thu hồi quyền trên bảng với plan và chữ ký người duyệt |
 
-* **TV1:** `cluster_name`, `seed_provider`, `data_file_directories`, `commitlog_directory`, `saved_caches_directory`.
-* **TV2:** `authenticator`, `authorizer`, `role_manager`.
-* **TV3:** `listen_address` hoặc `listen_interface`, `network_authorizer`, `rpc_address`.
-* **TV4:** `audit_logging_options`, `server_encryption_options`, `client_encryption_options`, và file `/etc/cassandra/logback.xml`.
+Audit không sửa cấu hình/quyền/mật khẩu, không cài gói hoặc restart dịch vụ.
+Lệnh `apply` chung hiện từ chối thực thi vì chưa có bộ thực thi khắc phục chung
+được duyệt; `--dry-run` chỉ kiểm tra hồ sơ. Các role auth/access/TLS xuất cấu hình
+ứng viên, không tự bật bảo mật trên hệ thống đang chạy.
 
-Bộ ghép `config/render.py` sẽ tự động hợp nhất các dictionary trên vào file YAML gốc và từ chối nếu có thành viên ghi đè vào khóa của người khác.
+## Phạm vi đánh giá
 
----
+| Module | Nhóm kiểm tra |
+| --- | --- |
+| `platform` | Tài khoản Linux, phiên bản phần mềm, dịch vụ và đồng bộ thời gian |
+| `auth` | Xác thực, phân quyền, tách quản trị mặc định và mật khẩu mặc định |
+| `access` | Role/quyền, interface mạng, phân quyền datacenter và superuser |
+| `observability_tls` | Logging, audit logging và mã hóa liên node/client |
 
-## 5. Hướng dẫn Vận hành Khung Lệnh (CLI Interface)
+Nhãn CIS **Automated/Manual** được giữ nguyên. Phạm vi báo cáo `node/cluster` là
+thiết kế dự án, không phải nhãn phân loại chính thức của CIS. Khi kiểm tra đủ ba
+node, lượt full tạo **50 bản ghi đại diện cho 20 tiêu chí**.
 
-Công cụ `cis_lab` cung cấp 5 chế độ hoạt động chuẩn:
+Xem [ma trận 20 tiêu chí](docs/CIS-CONTROLS.md) để biết yêu cầu CIS, cách kiểm tra,
+phần policy tăng cường và giới hạn bằng chứng của từng mục.
+
+## Môi trường
+
+* Node Cassandra: Ubuntu **22.04**, Cassandra **4.0.19**, Temurin **8u472-b08**,
+  Python **3.10**; driver CQL chạy trong venv riêng trên node.
+* Controller dự kiến: Linux, Python **3.14**, ansible-core **2.21.5**.
+* Inventory, policy được duyệt, credential và chứng chỉ phải phù hợp lab thật.
+  Các mẫu trong repository không xác nhận trạng thái triển khai.
+
+Trên controller, từ thư mục gốc repository:
 
 ```bash
-# 1. Preflight: Kiểm tra kết nối SSH, phiên bản OS, Java, Cassandra
-python -m cis_lab preflight --inventory inventories/dev.yml
-
-# 2. Audit: Đánh giá hiện trạng bảo mật đối chiếu với chính sách lab.yml
-python -m cis_lab audit --inventory inventories/dev.yml --policy policies/lab.yml --out artifacts/run01
-
-# 3. Plan: Lập kế hoạch khắc phục từ các mục FAIL của kết quả audit
-python -m cis_lab plan --input artifacts/run01/results.json --out artifacts/run01/plan.json
-
-# 4. Apply: Thực thi khắc phục (chỉ chạy khi có file approval hợp lệ)
-python -m cis_lab apply --plan artifacts/run01/plan.json --approval approvals/run01.json
-
-# 5. Report: Tạo báo cáo HTML trực quan và trích xuất độ bao phủ
-python -m cis_lab report --input artifacts/run01/results.json --out artifacts/run01/report.html
+python3.14 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt -r requirements-ansible.txt
 ```
 
----
+## Chạy audit
 
-## 6. Ma trận 20 Tiêu chí CIS Apache Cassandra 4.0 Benchmark
+Sau khi chuẩn bị cấu hình riêng ngoài Git theo [hướng dẫn tích hợp](docs/INTEGRATION.md):
 
-| STT |    Mã CIS    | Tên tiêu chí                                        | Nhãn CIS | Phụ trách |      Mốc ưu tiên      |
-| :-: | :-----------: | :----------------------------------------------------- | :-------: | :---------: | :----------------------: |
-|  1  | **1.1** | Ensure a separate user and group exist for Cassandra   |     M     |     TV1     |        Giữa kỳ        |
-|  2  | **1.2** | Ensure the latest version of Java is installed         |     A     |     TV1     |        Cuối kỳ        |
-|  3  | **1.3** | Ensure the latest version of Python is installed       |     A     |     TV1     |        Cuối kỳ        |
-|  4  | **1.4** | Ensure latest version of Cassandra is installed        |     A     |     TV1     |        Giữa kỳ        |
-|  5  | **1.5** | Ensure the Cassandra service is run as a non-root user |     A     |     TV1     |        Giữa kỳ        |
-|  6  | **1.6** | Ensure clocks are synchronized on all nodes            |     M     |     TV1     |        Giữa kỳ        |
-|  7  | **2.1** | Ensure that authentication is enabled for Cassandra    |     A     |     TV2     |        Giữa kỳ        |
-|  8  | **2.2** | Ensure that authorization is enabled for Cassandra     |     A     |     TV2     |        Giữa kỳ        |
-|  9  | **3.1** | Ensure the cassandra and superuser roles are separate  |     A     |     TV2     |        Cuối kỳ        |
-| 10 | **3.2** | Ensure default password is changed for cassandra role  |     A     |     TV2     |        Giữa kỳ        |
-| 11 | **3.3** | Ensure no unnecessary roles or excessive privileges    |     M     |     TV3     |        Giữa kỳ        |
-| 12 | **3.4** | Ensure Cassandra runs as a dedicated service account   |     A     |     TV1     |        Giữa kỳ        |
-| 13 | **3.5** | Ensure Cassandra listens only on authorized interfaces |     M     |     TV3     |        Giữa kỳ        |
-| 14 | **3.6** | Ensure that Data Center Authorizations is activated    |     M     |     TV3     |        Cuối kỳ        |
-| 15 | **3.7** | Review User-Defined Roles                              |     M     |     TV3     |        Cuối kỳ        |
-| 16 | **3.8** | Review Superuser/Admin Roles                           |     M     |     TV3     |        Giữa kỳ        |
-| 17 | **4.1** | Ensure that logging is enabled (Logback / nodetool)    |     A     |     TV4     |        Giữa kỳ        |
-| 18 | **4.2** | Ensure that auditing is enabled (BinAuditLogger)       |     M     |     TV4     | **Demo Giữa kỳ** |
-| 19 | **5.1** | Inter-node Encryption (internode_encryption: all)      |     A     |     TV4     |        Cuối kỳ        |
-| 20 | **5.2** | Client Encryption (client_encryption: enabled=true)    |     A     |     TV4     |        Cuối kỳ        |
+```bash
+# Bỏ --modules để chạy mặc định cả bốn module.
+python -m cis_lab audit \
+  --inventory "$HOME/.config/cis-lab/inventory.yml" \
+  --policy "$HOME/.config/cis-lab/policy.yml" \
+  --ssh-config "$HOME/.config/cis-lab/ssh_config" \
+  --credentials-file "$HOME/.config/cis-lab/credentials.json" \
+  --become --out artifacts/run-full-01
 
----
+# Xuất thêm PDF từ cùng lần chạy.
+python -m cis_lab report \
+  --input artifacts/run-full-01/results.json \
+  --out artifacts/run-full-01/report.pdf
+```
 
-## 7. Quy trình Phối hợp Nhóm Không cần Họp Thường Xuyên
+Thêm `--modules auth` để chỉ kiểm tra auth; có thể chọn module khác hoặc danh
+sách phân cách bằng dấu phẩy. Mỗi lần chạy phải chọn thư mục kết quả mới.
+Hướng dẫn kiểm thử riêng và nghiệm thu chung: [lab dùng chung](docs/SHARED-LAB.md).
 
-1. **Khởi tạo:** Clone repository về máy, tạo branch riêng của mình:
-   * TV1: `git checkout -b feature/platform`
-   * TV2: `git checkout -b feature/auth`
-   * TV3: `git checkout -b feature/access-policy`
-   * TV4: `git checkout -b feature/observability-tls`
-2. **Phát triển:** Mỗi thành viên tự kết nối tới VM cá nhân (hoặc Cloud VM được phân công) để code và test checker của mình trong `checks/<module>/`.
-3. **Tuân thủ Format:** Mọi checker bắt buộc trả về dict chuẩn theo [schemas/results.json](file:///n:/OneDrive/UIT/HK1/NT542/Doan/schemas/results.json).
-4. **Tích hợp:** Khi chạy thử tốt trên máy cá nhân, tạo Pull Request vào nhánh `main`. Bộ runner chung `cli.py` sẽ tự động phát hiện và gọi checker của bạn.
+## Đọc kết quả
+
+| Trạng thái | Ý nghĩa |
+| --- | --- |
+| `PASS` | Đủ bằng chứng đáp ứng điều kiện đánh giá và policy đang dùng |
+| `FAIL` | Phát hiện không đáp ứng điều kiện |
+| `NEEDS_REVIEW` | Chưa đủ căn cứ/policy hoặc cần rà soát con người |
+| `ERROR` | Không thu thập/đánh giá được do lỗi kỹ thuật |
+| `NOT_IMPLEMENTED` | Chưa có triển khai hoặc dữ liệu giả lập cũ không chứa phần kiểm tra đó |
+| `NOT_APPLICABLE` | Không áp dụng trong phạm vi đã xác định |
+
+Kết quả gồm `results.json`, `summary.json`, `run.json`, `report.html` và bằng
+chứng đã che bí mật trong `evidence/`. Mã thoát: **0** nếu tất cả PASS; **1** nếu
+có FAIL; **2** nếu có ERROR; **3** nếu chưa hoàn tất hoặc cần rà soát.
+
+Kết quả đối chiếu policy không phải chứng nhận CIS. Không gộp các lần chạy khác
+nhau thành một báo cáo tuân thủ và không coi dữ liệu giả lập là bằng chứng VM thật.
+
+## Cấu trúc mã nguồn
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| [cis_lab/](cis_lab/) | CLI, điều phối, contract và báo cáo |
+| [checks/](checks/) | Thu thập dữ liệu và đánh giá các module |
+| [config/](config/) | Bộ ghép cấu hình ứng viên |
+| [ansible/](ansible/) | Chuẩn bị nền tảng/môi trường audit và xuất cấu hình ứng viên |
+| [policies/](policies/) | Mẫu chính sách đánh giá |
+| [schemas/](schemas/) | Định dạng kết quả |
+| [inventories/](inventories/) | Inventory mẫu |
+| [tests/](tests/) | Kiểm thử tích hợp và hồi quy |
+| [docs/](docs/) | Hướng dẫn kỹ thuật và nhật ký |
+
+## Tài liệu
+
+* [Ma trận yêu cầu CIS và cách kiểm chứng](docs/CIS-CONTROLS.md).
+* [Mô hình AWS dùng chung và luồng kiểm thử](docs/SHARED-LAB.md).
+* [Chuẩn bị môi trường, credential và lệnh chạy](docs/INTEGRATION.md).
+* [Phân công, giao task và quy tắc cộng tác](AGENTS.md).
