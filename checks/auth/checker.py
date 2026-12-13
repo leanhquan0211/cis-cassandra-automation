@@ -7,6 +7,14 @@ Controls: 2.1, 2.2, 3.1, 3.2
     2.1  authenticator  (policy: auth.authenticator = PasswordAuthenticator)
     2.2  authorizer     (policy: auth.authorizer    = CassandraAuthorizer)
 
+3.1: đăng nhập CQL bằng tài khoản quản trị, đọc system_auth.roles, liệt kê các role có is_superuser = true.
+    Role cassandra còn là superuser                    -> FAIL
+    Không còn superuser nào (không ai quản trị được)   -> FAIL
+    Có superuser ngoài danh sách auth.approved_superusers -> FAIL
+    Policy chưa khai báo auth.approved_superusers      -> NEEDS_REVIEW (không tự coi là PASS)
+    Chỉ còn superuser đã được phê duyệt                -> PASS
+    Không đăng nhập/đọc được                           -> ERROR (không bao giờ coi là PASS hay FAIL)
+
 3.2: thử đăng nhập CQL bằng tài khoản mặc định cassandra/cassandra (qua cis_lab.connection).
     Đăng nhập được   -> FAIL (mật khẩu mặc định chưa đổi)
     Bị từ chối       -> PASS
@@ -18,6 +26,11 @@ Yêu cầu khi chạy trên ctrl-dev:
       `ssh ubuntu@<ip>` thủ công một lần để chấp nhận host key.
     - 3.2 cần ctrl-dev kết nối được <target>:9042. Cassandra mặc định chỉ lắng nghe CQL ở
       localhost, nên node phải đặt rpc_address thành IP private (khóa thuộc namespace TV3).
+    - 3.1 cần đăng nhập bằng một role ĐANG LÀ superuser (đọc được system_auth). Tài khoản lấy từ
+      biến môi trường, KHÔNG gõ vào dòng lệnh hay ghi vào code:
+          export CASSANDRA_USER=lab_dba
+          read -rs CASSANDRA_PASSWORD; export CASSANDRA_PASSWORD
+      Không đặt hai biến này thì 3.1 thử kết nối ẩn danh (chỉ được khi authenticator còn là AllowAll).
     - Truyền IP private của node làm target (ví dụ 192.168.56.139).
 
 Chạy thử (trên ctrl-dev, ở thư mục gốc của repo):
@@ -28,7 +41,7 @@ import subprocess
 import time
 from typing import Any, Dict, List, Tuple
 
-from cis_lab.connection import execute_cql
+from cis_lab.connection import credentials_from_env, execute_cql
 
 CONF_PATH = "/etc/cassandra/cassandra.yaml"
 CQL_PORT = 9042
@@ -170,6 +183,100 @@ def check_2_2_authorization_enabled(target_node: str, policy: Dict[str, Any]) ->
 
 
 # ------------------------------------------------------------------------------
+# CIS 3.1 - role cassandra và role superuser phải tách riêng
+# ------------------------------------------------------------------------------
+
+def check_3_1_superuser_separate(target_node: str, policy: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    CIS 3.1: role cassandra (ai cũng biết tên) không được là superuser; quyền superuser
+    chỉ thuộc các role đã được phê duyệt (policy: auth.approved_superusers).
+
+    Cách đọc: SELECT role, is_superuser FROM system_auth.roles rồi lọc ở phía Python
+    (không cần ALLOW FILTERING). Cần đăng nhập bằng role đọc được system_auth, tức là
+    một superuser, lấy từ biến môi trường CASSANDRA_USER / CASSANDRA_PASSWORD.
+
+        FAIL         : cassandra còn là superuser, hoặc không còn superuser nào,
+                       hoặc có superuser nằm ngoài danh sách phê duyệt
+        NEEDS_REVIEW : policy chưa có danh sách approved_superusers để đối chiếu
+        PASS         : cassandra không phải superuser và mọi superuser đều được phê duyệt
+        ERROR        : không đăng nhập hoặc không đọc được system_auth
+    """
+    start = time.time()
+    approved: List[str] = list(policy.get("auth", {}).get("approved_superusers") or [])
+    expected = (
+        f"Role {DEFAULT_ROLE} không phải superuser; "
+        f"superuser hiện có chỉ gồm: {', '.join(approved) if approved else '(policy chưa khai báo)'}"
+    )
+
+    username, password = credentials_from_env()
+    login_as = username or "(ẩn danh)"
+    result = execute_cql(
+        "SELECT role, is_superuser FROM system_auth.roles",
+        host=target_node, port=CQL_PORT,
+        username=username, password=password,
+    )
+
+    if not result["success"]:
+        hint = ""
+        if result["error_type"] in ("AUTH_FAILED", "UNAUTHORIZED"):
+            if username is None:
+                hint = (" Gợi ý: node đã bật xác thực nên cần đặt CASSANDRA_USER và CASSANDRA_PASSWORD "
+                        "(một role đang là superuser, ví dụ lab_dba).")
+            elif result["error_type"] == "AUTH_FAILED":
+                hint = f" Gợi ý: sai mật khẩu của role {username}."
+            else:
+                hint = (f" Gợi ý: role {username} không đọc được system_auth.roles, "
+                        "cần đăng nhập bằng một role đang là superuser.")
+        elif result["error_type"] == "CONNECTION_REFUSED":
+            hint = " Gợi ý: rpc_address của node có thể đang là localhost, cần đặt thành IP private."
+        elif result["error_type"] == "DRIVER_MISSING":
+            hint = " Gợi ý: pip install cassandra-driver"
+        return _make_result(
+            "3.1", "cluster", target_node, "ERROR", None, expected,
+            f"CQL {target_node}:{CQL_PORT} (đăng nhập bằng {login_as}) -> "
+            f"{result['error_type']}: {result['error'][:300]}",
+            f"Không đọc được system_auth.roles nên không thể kết luận về superuser.{hint}",
+            start,
+        )
+
+    superusers = sorted(
+        str(row["role"]) for row in result["rows"] if row.get("is_superuser") is True
+    )
+    evidence = (
+        f"system_auth.roles ({len(result['rows'])} role, đọc bằng {login_as}): "
+        f"is_superuser = true -> {superusers if superusers else 'không có'}"
+    )
+    actual = f"Superuser: {', '.join(superusers) if superusers else '(không có)'}"
+    others = [r for r in superusers if r != DEFAULT_ROLE]
+    unapproved = [r for r in others if r not in approved]
+
+    def done(status: str, reason: str) -> Dict[str, Any]:
+        return _make_result("3.1", "cluster", target_node, status, actual, expected, evidence, reason, start)
+
+    if DEFAULT_ROLE in superusers:
+        reason = f"Role {DEFAULT_ROLE} vẫn là superuser."
+        if not others:
+            reason += (" Chưa có superuser nào khác: phải tạo và kiểm tra superuser mới "
+                       "trước khi thu hồi quyền của cassandra, nếu không sẽ không còn ai quản trị được.")
+        else:
+            reason += " Cần thu hồi quyền superuser của cassandra (ALTER ROLE cassandra WITH SUPERUSER = false)."
+        return done("FAIL", reason)
+
+    if not superusers:
+        return done("FAIL", "Không có role nào là superuser nên không ai tạo/xóa role hay cấp quyền được. "
+                            "Nếu 2.1 cũng FAIL (xác thực đang tắt) thì bảng role có thể chưa được khởi tạo.")
+
+    if not approved:
+        return done("NEEDS_REVIEW", "Thu thập được danh sách superuser nhưng policy chưa khai báo "
+                                    "auth.approved_superusers để đối chiếu, cần người xem xét.")
+
+    if unapproved:
+        return done("FAIL", f"Superuser ngoài danh sách phê duyệt: {', '.join(unapproved)}.")
+
+    return done("PASS", f"{DEFAULT_ROLE} không phải superuser, mọi superuser đều nằm trong danh sách phê duyệt")
+
+
+# ------------------------------------------------------------------------------
 # CIS 3.2 - mật khẩu mặc định của role cassandra phải được đổi
 # ------------------------------------------------------------------------------
 
@@ -223,10 +330,10 @@ def check_3_2_default_password_changed(target_node: str, policy: Dict[str, Any])
 
 
 def run_all_checks(target_node: str, policy: Dict[str, Any]) -> List[Dict[str, Any]]:
-    # Làm xong 3.1 thì thêm vào danh sách này.
     return [
         check_2_1_authentication_enabled(target_node, policy),
         check_2_2_authorization_enabled(target_node, policy),
+        check_3_1_superuser_separate(target_node, policy),
         check_3_2_default_password_changed(target_node, policy),
     ]
 

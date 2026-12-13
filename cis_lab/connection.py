@@ -18,14 +18,19 @@ Giá trị error_type:
     DRIVER_MISSING   chưa cài cassandra-driver
     UNKNOWN          lỗi chưa phân loại
 
+Thông tin đăng nhập cho các check cần quyền đọc system_auth (ví dụ CIS 3.1):
+    credentials_from_env() đọc biến môi trường CASSANDRA_USER và CASSANDRA_PASSWORD.
+    Không bao giờ ghi mật khẩu vào code, policy hay dòng lệnh.
+
 Thử nhanh từ dòng lệnh:
     CASSANDRA_USER=cassandra CASSANDRA_PASSWORD=... \\
         python -m cis_lab.connection 192.168.56.139 "SELECT release_version FROM system.local"
 """
 
 import collections.abc
+import os
 import ssl
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 try:
     from cassandra import AuthenticationFailed, InvalidRequest, OperationTimedOut, Unauthorized
@@ -41,6 +46,25 @@ except ImportError as _exc:  # chưa cài cassandra-driver
     _DRIVER_ERROR = str(_exc)
 
 DEFAULT_TIMEOUT_S = 10.0
+
+# Tên biến môi trường chứa tài khoản dùng để chạy các câu CQL cần đăng nhập
+ENV_USER = "CASSANDRA_USER"
+ENV_PASSWORD = "CASSANDRA_PASSWORD"
+
+
+def credentials_from_env() -> Tuple[Optional[str], Optional[str]]:
+    """
+    Đọc (username, password) từ biến môi trường CASSANDRA_USER / CASSANDRA_PASSWORD.
+
+    Thiếu một trong hai (hoặc rỗng) -> (None, None), tức là kết nối ẩn danh.
+    execute_cql() chỉ gửi thông tin đăng nhập khi username khác None, nên khi không đặt
+    biến môi trường, câu lệnh được chạy mà không đăng nhập.
+    """
+    user = os.environ.get(ENV_USER, "").strip()
+    password = os.environ.get(ENV_PASSWORD, "")
+    if not user or not password:
+        return None, None
+    return user, password
 
 
 def _mask(text: str, secret: Optional[str], username: Optional[str] = None) -> str:
@@ -182,16 +206,16 @@ def execute_cql(
 
 if __name__ == "__main__":
     import json
-    import os
     import sys
 
     if len(sys.argv) < 3:
         sys.exit('Cách dùng: [CASSANDRA_USER=.. CASSANDRA_PASSWORD=..] python -m cis_lab.connection <host> "<CQL>"')
+    cli_user, cli_password = credentials_from_env()
     result = execute_cql(
         sys.argv[2],
         host=sys.argv[1],
-        username=os.environ.get("CASSANDRA_USER"),
-        password=os.environ.get("CASSANDRA_PASSWORD"),
+        username=cli_user,
+        password=cli_password,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     sys.exit(0 if result["success"] else 1)
