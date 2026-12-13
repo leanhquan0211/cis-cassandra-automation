@@ -19,6 +19,12 @@
 #   Đổi mật khẩu mặc định của role cassandra (3.2). Mật khẩu mới lấy từ biến môi trường, KHÔNG gõ vào lệnh:
 #     read -rs CASSANDRA_NEW_PASSWORD; export CASSANDRA_NEW_PASSWORD
 #     ... -e auth_change_default_password=true
+#   Tách superuser khỏi role cassandra (3.1). Mặc định chỉ ĐỌC và báo trạng thái superuser hiện có.
+#   Cần một tài khoản đang là superuser, mật khẩu lấy từ biến môi trường, KHÔNG gõ vào lệnh:
+#     read -rs CASSANDRA_PASSWORD; export CASSANDRA_PASSWORD                    # mật khẩu role cassandra hiện tại
+#     read -rs CASSANDRA_SUPERUSER_PASSWORD; export CASSANDRA_SUPERUSER_PASSWORD  # mật khẩu cho superuser mới
+#     ... -e auth_separate_superuser=true
+#   (Sau 3.2 mà chưa đặt CASSANDRA_PASSWORD thì role dùng lại CASSANDRA_NEW_PASSWORD.)
 #
 # Biến:
 #   auth_restart_cassandra        mặc định false. true = restart node mỗi lần chạy, kể cả khi file không đổi.
@@ -28,6 +34,13 @@
 #   auth_cql_host                 mặc định: đọc rpc_address trong cassandra.yaml (localhost -> 127.0.0.1).
 #   auth_cqlsh_path               mặc định: /home/<ansible_user>/cqlsh-venv/bin/cqlsh trên node (do script cài đặt tạo).
 #   auth_default_role_wait_seconds  mặc định 30. Sau restart, Cassandra cần ít giây để tạo role mặc định.
+#   auth_separate_superuser       mặc định false. true = tạo superuser mới rồi thu hồi superuser của role cassandra (3.1).
+#   auth_new_superuser            mặc định: phần tử đầu của auth.approved_superusers trong policy (lab_dba).
+#                                 Chỉ chữ thường, số, gạch dưới; khác "cassandra".
+#   auth_admin_user               mặc định: biến môi trường CASSANDRA_USER, không có thì "cassandra". Role này phải đang là superuser.
+#   CASSANDRA_PASSWORD            (biến môi trường) mật khẩu của auth_admin_user, dùng để đọc/tạo role.
+#   CASSANDRA_SUPERUSER_PASSWORD  (biến môi trường) mật khẩu cho superuser mới, tối thiểu 14 ký tự, không chứa
+#                                 khoảng trắng hoặc dấu % (cqlshrc coi % là ký tự đặc biệt).
 
 # ------------------------------------------------------------------------------
 # Chuẩn bị chung
@@ -369,3 +382,304 @@
       when:
         - auth_default_pw_state == 'works'
         - not ansible_check_mode
+
+
+# ------------------------------------------------------------------------------
+# CIS 3.1 - tách role superuser khỏi role cassandra
+# Các task đọc (liệt kê role superuser) luôn chạy, kể cả --check, để báo trạng thái.
+# Việc TẠO superuser mới và THU HỒI superuser của role cassandra chỉ chạy khi có -e auth_separate_superuser=true.
+#
+# Thứ tự bắt buộc theo benchmark: tạo superuser mới -> kiểm tra nó đăng nhập được và là superuser
+# -> mới thu hồi quyền của cassandra. Nếu bước kiểm tra lỗi thì dừng, KHÔNG thu hồi (tránh mất quyền quản trị).
+#
+# Việc thu hồi phải đăng nhập bằng superuser MỚI: Cassandra không cho một role tự đổi trạng thái
+# superuser của chính nó. Dùng ALTER ROLE thay vì UPDATE system_auth.roles của benchmark vì đây là
+# cách chính thức và kết quả giống hệt.
+#
+# Mật khẩu không xuất hiện trong dòng lệnh (sẽ lộ qua `ps`): ghi vào file cqlshrc quyền 0600 trong
+# thư mục tạm quyền 0700 rồi truyền --cqlshrc. Thư mục tạm luôn bị xóa ở cuối (khối always).
+# ------------------------------------------------------------------------------
+
+- name: "[TV2 - 3.1] Đọc, báo cáo và (tùy chọn) tách superuser khỏi role cassandra"
+  become: false
+  vars:
+    auth_su_name: "{{ auth_new_superuser | default(auth.approved_superusers | default([]) | first | default('', true)) }}"
+    auth_su_admin: "{{ auth_admin_user | default(lookup('env', 'CASSANDRA_USER') | default('cassandra', true)) }}"
+    auth_su_admin_pw: "{{ lookup('env', 'CASSANDRA_PASSWORD') | default(lookup('env', 'CASSANDRA_NEW_PASSWORD'), true) }}"
+    auth_su_new_pw: "{{ lookup('env', 'CASSANDRA_SUPERUSER_PASSWORD') }}"
+  block:
+    - name: "[TV2 - 3.1] Tạo thư mục tạm (0700) chứa file cấu hình đăng nhập"
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: cis_auth31_
+      register: auth_su_tmp
+      check_mode: false
+      changed_when: false
+
+    - name: "[TV2 - 3.1] Ghi cqlshrc cho tài khoản quản trị"
+      ansible.builtin.copy:
+        dest: "{{ auth_su_tmp.path }}/admin.cqlshrc"
+        mode: "0600"
+        content: |
+          [authentication]
+          username = {{ auth_su_admin }}
+          password = {{ auth_su_admin_pw }}
+      no_log: true
+      check_mode: false
+      changed_when: false
+      when: auth_su_admin_pw | length > 0
+
+    - name: "[TV2 - 3.1] Liệt kê các role đang là superuser"
+      ansible.builtin.command:
+        argv:
+          - "{{ auth_cqlsh_bin }}"
+          - "--cqlshrc={{ auth_su_tmp.path }}/admin.cqlshrc"
+          - --connect-timeout=10
+          - -e
+          - "SELECT role FROM system_auth.roles WHERE is_superuser = true ALLOW FILTERING;"
+          - "{{ auth_cql_host }}"
+          - "9042"
+      register: auth_su_query
+      failed_when: false
+      changed_when: false
+      check_mode: false
+      when: auth_su_admin_pw | length > 0
+
+    # ok              = đọc được danh sách
+    # no_credentials  = chưa đặt CASSANDRA_PASSWORD nên không thử đăng nhập
+    # bad_credentials = sai tài khoản/mật khẩu
+    # no_permission   = đăng nhập được nhưng role này không đọc được system_auth (không phải superuser)
+    # unknown         = lỗi khác (cổng đóng, sai đường dẫn cqlsh...) -> KHÔNG được coi là đạt hay chưa đạt
+    # Cột "role" của cqlsh in ra: dòng tiêu đề "role", dòng gạch ngang, mỗi role một dòng, rồi "(N rows)".
+    - name: "[TV2 - 3.1] Phân loại kết quả và tách danh sách superuser"
+      ansible.builtin.set_fact:
+        auth_su_state: >-
+          {{ 'no_credentials' if (auth_su_admin_pw | length) == 0
+             else ('ok' if auth_su_query.rc == 0
+             else ('bad_credentials' if ((auth_su_query.stdout | default('')) ~ (auth_su_query.stderr | default(''))) is search('AuthenticationFailed|Bad credentials')
+             else ('no_permission' if ((auth_su_query.stdout | default('')) ~ (auth_su_query.stderr | default(''))) is search('Unauthorized|has no SELECT permission')
+             else 'unknown'))) }}
+        auth_su_list: >-
+          {{ (auth_su_query.stdout_lines | default([]) | map('trim') | select('match', '^[A-Za-z0-9_]+$') | reject('equalto', 'role') | list)
+             if ((auth_su_admin_pw | length) > 0 and (auth_su_query.rc | default(1)) == 0) else [] }}
+
+    - name: "[TV2 - 3.1] Xác định tình trạng superuser so với policy"
+      ansible.builtin.set_fact:
+        auth_su_cassandra_is_super: "{{ 'cassandra' in auth_su_list }}"
+        auth_su_unapproved: "{{ auth_su_list | reject('in', ['cassandra'] + (auth.approved_superusers | default([]))) | list }}"
+        auth_su_new_exists: "{{ (auth_su_name | length > 0) and (auth_su_name in auth_su_list) }}"
+
+    - name: "[TV2 - 3.1] Báo cáo: đã tách (cassandra không phải superuser, mọi superuser được phê duyệt)"
+      ansible.builtin.debug:
+        msg: "[3.1] ĐẠT: superuser hiện có = {{ auth_su_list }}, role cassandra không phải superuser."
+      when:
+        - auth_su_state == 'ok'
+        - not (auth_su_cassandra_is_super | bool)
+        - auth_su_list | length > 0
+        - auth_su_unapproved | length == 0
+
+    - name: "[TV2 - 3.1] Báo cáo: cassandra vẫn là superuser"
+      ansible.builtin.debug:
+        msg: >-
+          [3.1] CHƯA ĐẠT: role cassandra vẫn là superuser (superuser hiện có: {{ auth_su_list }}).
+          Chạy với -e auth_separate_superuser=true để tạo superuser '{{ auth_su_name }}' rồi thu hồi quyền của cassandra.
+      when:
+        - auth_su_state == 'ok'
+        - auth_su_cassandra_is_super | bool
+
+    - name: "[TV2 - 3.1] Báo cáo: không có superuser nào"
+      ansible.builtin.debug:
+        msg: >-
+          [3.1] CHƯA ĐẠT: không role nào là superuser nên không ai tạo/xóa role hay cấp quyền được.
+          Nếu 2.1 chưa áp dụng (xác thực đang tắt) thì cần restart sau khi bật 2.1 rồi chạy lại.
+      when:
+        - auth_su_state == 'ok'
+        - auth_su_list | length == 0
+
+    - name: "[TV2 - 3.1] Báo cáo: có superuser ngoài danh sách phê duyệt"
+      ansible.builtin.debug:
+        msg: >-
+          [3.1] CHƯA ĐẠT: superuser ngoài auth.approved_superusers: {{ auth_su_unapproved }}.
+          Review rồi chạy: ALTER ROLE <tên> WITH SUPERUSER = false; (hoặc bổ sung vào policy nếu được phê duyệt).
+      when:
+        - auth_su_state == 'ok'
+        - not (auth_su_cassandra_is_super | bool)
+        - auth_su_unapproved | length > 0
+
+    - name: "[TV2 - 3.1] Báo cáo: không kết luận được"
+      ansible.builtin.debug:
+        msg: >-
+          [3.1] KHÔNG KẾT LUẬN ĐƯỢC ({{ auth_su_state }}).
+          {{ {'no_credentials': 'Đặt biến môi trường CASSANDRA_PASSWORD (và CASSANDRA_USER nếu không dùng role cassandra) trên ctrl-dev.',
+              'bad_credentials': 'Sai tên hoặc mật khẩu của role ' ~ auth_su_admin ~ '.',
+              'no_permission': 'Role ' ~ auth_su_admin ~ ' không đọc được system_auth, hãy dùng một role đang là superuser (đặt CASSANDRA_USER).',
+              'unknown': 'Không kết nối CQL được tới ' ~ auth_cql_host ~ ':9042. Kiểm tra Cassandra đã chạy, rpc_address và đường dẫn cqlsh (' ~ auth_cqlsh_bin ~ ').'
+             }[auth_su_state] | default('') }}
+          {{ (auth_su_query.stderr_lines | default([]) | select | list | last | default(''))[:250] if auth_su_state == 'unknown' else '' }}
+      when: auth_su_state != 'ok'
+
+    # --- Tách superuser: chỉ chạy khi có -e auth_separate_superuser=true ---
+    - name: "[TV2 - 3.1] Tạo superuser mới và thu hồi superuser của cassandra"
+      when: auth_separate_superuser | default(false) | bool
+      block:
+        - name: "[TV2 - 3.1] Điều kiện để tách superuser"
+          ansible.builtin.assert:
+            that:
+              - auth.approved_superusers | default([]) | length > 0
+              - auth_su_name is match('^[a-z][a-z0-9_]{0,47}$')
+              - auth_su_name != 'cassandra'
+              - auth_su_new_pw | length >= 14
+              - auth_su_new_pw is match('^[^%\s]+$')
+              - auth_su_new_pw != 'cassandra'
+              - auth_su_new_pw != auth_su_admin_pw
+              - auth_su_admin_pw is match('^[^%\s]+$')
+              - auth_su_state == 'ok'
+              - auth_is_enforced | bool
+            fail_msg: >-
+              Không thể tách superuser. Kiểm tra: (1) policy có auth.approved_superusers và tên superuser mới
+              chỉ gồm chữ thường, số, gạch dưới, khác 'cassandra'; (2) biến môi trường CASSANDRA_SUPERUSER_PASSWORD
+              tối thiểu 14 ký tự, không chứa khoảng trắng hoặc dấu %, khác mật khẩu quản trị; (3) CASSANDRA_PASSWORD
+              (và CASSANDRA_USER) đăng nhập được bằng một role đang là superuser; (4) Cassandra đang chạy đã yêu cầu
+              xác thực (restart sau 2.1). Xem các dòng "[3.1]" ở trên.
+            quiet: true
+
+        - name: "[TV2 - 3.1] Báo cáo: đã tách từ trước, không cần làm gì"
+          ansible.builtin.debug:
+            msg: "[3.1] role cassandra không phải superuser nên không thay đổi gì."
+          when: not (auth_su_cassandra_is_super | bool)
+
+        - name: "[TV2 - 3.1] Báo cáo: sẽ làm gì (chế độ --check)"
+          ansible.builtin.debug:
+            msg: >-
+              [3.1] (--check) Sẽ {{ 'giữ nguyên superuser ' ~ auth_su_name ~ ' đã có' if (auth_su_new_exists | bool)
+              else 'tạo superuser ' ~ auth_su_name }}, kiểm tra đăng nhập rồi chạy ALTER ROLE cassandra WITH SUPERUSER = false.
+          when:
+            - ansible_check_mode
+            - auth_su_cassandra_is_super | bool
+
+        - name: "[TV2 - 3.1] Thực hiện tách superuser"
+          when:
+            - not ansible_check_mode
+            - auth_su_cassandra_is_super | bool
+          block:
+            # Bước 1: tạo superuser mới (bỏ qua nếu đã có, ví dụ lần chạy trước dừng giữa chừng).
+            # Không dùng IF NOT EXISTS: nếu tên đã tồn tại mà KHÔNG phải superuser thì lệnh lỗi để người xem xét.
+            - name: "[TV2 - 3.1] Ghi lệnh CREATE ROLE vào file tạm"
+              ansible.builtin.copy:
+                dest: "{{ auth_su_tmp.path }}/create_superuser.cql"
+                mode: "0600"
+                content: |
+                  CREATE ROLE {{ auth_su_name }} WITH PASSWORD = '{{ auth_su_new_pw | replace("'", "''") }}' AND LOGIN = true AND SUPERUSER = true;
+                  GRANT ALL PERMISSIONS ON ALL KEYSPACES TO {{ auth_su_name }};
+              no_log: true
+              when: not (auth_su_new_exists | bool)
+
+            - name: "[TV2 - 3.1] Tạo superuser mới"
+              ansible.builtin.command:
+                argv:
+                  - "{{ auth_cqlsh_bin }}"
+                  - "--cqlshrc={{ auth_su_tmp.path }}/admin.cqlshrc"
+                  - --connect-timeout=10
+                  - -f
+                  - "{{ auth_su_tmp.path }}/create_superuser.cql"
+                  - "{{ auth_cql_host }}"
+                  - "9042"
+              register: auth_su_create
+              changed_when: true
+              no_log: true
+              when: not (auth_su_new_exists | bool)
+
+            # Bước 2: kiểm tra superuser mới đăng nhập được và thật sự là superuser.
+            - name: "[TV2 - 3.1] Ghi cqlshrc cho superuser mới"
+              ansible.builtin.copy:
+                dest: "{{ auth_su_tmp.path }}/new.cqlshrc"
+                mode: "0600"
+                content: |
+                  [authentication]
+                  username = {{ auth_su_name }}
+                  password = {{ auth_su_new_pw }}
+              no_log: true
+
+            # Cassandra cache thông tin role trong vài giây (roles_validity, credentials_validity), nên thử lại.
+            - name: "[TV2 - 3.1] Đăng nhập bằng superuser mới và liệt kê superuser"
+              ansible.builtin.command:
+                argv:
+                  - "{{ auth_cqlsh_bin }}"
+                  - "--cqlshrc={{ auth_su_tmp.path }}/new.cqlshrc"
+                  - --connect-timeout=10
+                  - -e
+                  - "SELECT role FROM system_auth.roles WHERE is_superuser = true ALLOW FILTERING;"
+                  - "{{ auth_cql_host }}"
+                  - "9042"
+              register: auth_su_verify
+              until: >-
+                auth_su_verify.rc == 0 and
+                (auth_su_name in (auth_su_verify.stdout_lines | default([]) | map('trim') | list))
+              retries: 6
+              delay: 5
+              failed_when: false
+              changed_when: false
+
+            - name: "[TV2 - 3.1] Xác nhận superuser mới dùng được trước khi thu hồi cassandra"
+              ansible.builtin.assert:
+                that:
+                  - auth_su_verify.rc == 0
+                  - auth_su_name in (auth_su_verify.stdout_lines | default([]) | map('trim') | list)
+                fail_msg: >-
+                  Superuser '{{ auth_su_name }}' chưa đăng nhập được hoặc chưa là superuser nên KHÔNG thu hồi quyền của
+                  cassandra. Kiểm tra bằng tay (cqlsh -u {{ auth_su_name }}) rồi chạy lại.
+                success_msg: "[3.1] Superuser '{{ auth_su_name }}' đăng nhập được và là superuser."
+                quiet: false
+
+            # Bước 3: thu hồi superuser của cassandra, đăng nhập bằng superuser MỚI.
+            - name: "[TV2 - 3.1] Thu hồi quyền superuser của role cassandra"
+              ansible.builtin.command:
+                argv:
+                  - "{{ auth_cqlsh_bin }}"
+                  - "--cqlshrc={{ auth_su_tmp.path }}/new.cqlshrc"
+                  - --connect-timeout=10
+                  - -e
+                  - "ALTER ROLE cassandra WITH SUPERUSER = false;"
+                  - "{{ auth_cql_host }}"
+                  - "9042"
+              register: auth_su_revoke
+              changed_when: true
+              no_log: true
+
+            # Bước 4: đọc lại để chắc chắn.
+            - name: "[TV2 - 3.1] Đọc lại danh sách superuser (cassandra không còn trong đó)"
+              ansible.builtin.command:
+                argv:
+                  - "{{ auth_cqlsh_bin }}"
+                  - "--cqlshrc={{ auth_su_tmp.path }}/new.cqlshrc"
+                  - --connect-timeout=10
+                  - -e
+                  - "SELECT role FROM system_auth.roles WHERE is_superuser = true ALLOW FILTERING;"
+                  - "{{ auth_cql_host }}"
+                  - "9042"
+              register: auth_su_after
+              until: >-
+                auth_su_after.rc == 0 and
+                ('cassandra' not in (auth_su_after.stdout_lines | default([]) | map('trim') | list))
+              retries: 6
+              delay: 5
+              failed_when: false
+              changed_when: false
+
+            - name: "[TV2 - 3.1] Xác nhận đã tách superuser"
+              ansible.builtin.assert:
+                that:
+                  - auth_su_after.rc == 0
+                  - "'cassandra' not in (auth_su_after.stdout_lines | default([]) | map('trim') | list)"
+                  - auth_su_name in (auth_su_after.stdout_lines | default([]) | map('trim') | list)
+                fail_msg: "Sau khi thu hồi, cassandra vẫn còn là superuser hoặc không đọc lại được. Kiểm tra thủ công."
+                success_msg: "[3.1] Đã tách: '{{ auth_su_name }}' là superuser, role cassandra không còn là superuser."
+
+  always:
+    - name: "[TV2 - 3.1] Xóa thư mục tạm chứa thông tin đăng nhập"
+      ansible.builtin.file:
+        path: "{{ auth_su_tmp.path }}"
+        state: absent
+      check_mode: false
+      changed_when: false
+      when: auth_su_tmp.path is defined
