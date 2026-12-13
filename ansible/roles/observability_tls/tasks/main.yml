@@ -38,7 +38,8 @@
     block: |
       audit_logging_options:
         enabled: true
-        logger: BinAuditLogger
+        logger:
+          class_name: BinAuditLogger
         audit_logs_dir: /var/log/cassandra/audit
         roll_cycle: HOURLY
         block: true

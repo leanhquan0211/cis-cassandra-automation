@@ -64,10 +64,21 @@ echo "=== [5/7] Thiết lập thư mục cấu hình và phân quyền ==="
 mkdir -p "${CONF_DIR}" "${DATA_DIR}" "${LOG_DIR}" /var/log/cassandra/audit
 cp -r "${SYMLINK_DIR}/conf/"* "${CONF_DIR}/"
 
-# Gán biến CASSANDRA_CONF
-echo "export CASSANDRA_CONF=${CONF_DIR}" >> /etc/environment
-echo "export JAVA_HOME=${JAVA_HOME_DIR}" >> /etc/environment
-echo "export PATH=\$PATH:${SYMLINK_DIR}/bin:${JAVA_HOME_DIR}/bin" >> /etc/environment
+# Thiết lập biến môi trường chuẩn trong /etc/environment (không dùng export cho PAM)
+cat > /etc/environment << "EOF"
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/cassandra/bin:/opt/cassandra/tools/bin:/opt/temurin8/bin"
+JAVA_HOME="/opt/temurin8"
+CASSANDRA_CONF="/etc/cassandra"
+CASSANDRA_HOME="/opt/cassandra"
+EOF
+
+# Profile cho các shell bash / sh
+cat > /etc/profile.d/cassandra.sh << "EOF"
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/cassandra/bin:/opt/cassandra/tools/bin:/opt/temurin8/bin:$PATH"
+export JAVA_HOME="/opt/temurin8"
+export CASSANDRA_CONF="/etc/cassandra"
+export CASSANDRA_HOME="/opt/cassandra"
+EOF
 
 chown -R cassandra:cassandra "${INSTALL_DIR}" "${SYMLINK_DIR}" "${CONF_DIR}" "${DATA_DIR}" "${LOG_DIR}"
 
@@ -103,3 +114,4 @@ systemctl restart cassandra
 
 echo "=== HOÀN TẤT CÀI ĐẶT CASSANDRA ${CASSANDRA_VER} ==="
 echo "Kiểm tra trạng thái bằng lệnh: nodetool status (sau 30-60 giây để dịch vụ khởi động)"
+
