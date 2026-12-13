@@ -35,6 +35,7 @@ artifacts/*.html
 # Benchmark & Office documents
 *.pdf
 *.docx
+tai_lieu/
 
 # IDE & OS
 .vscode/
