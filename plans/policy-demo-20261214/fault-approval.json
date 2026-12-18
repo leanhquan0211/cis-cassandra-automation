@@ -1,0 +1,13 @@
+{
+  "approved": true,
+  "plan_sha256": "6236405be30b0a5964c6823d2dc537007e9a76a42dd3a379d8fac1352c4d8d00",
+  "approved_by": "L\u00ea Anh Qu\u00e2n / TV4 \u2014 ch\u1ee7 repository v\u00e0 lab",
+  "approved_at": "2026-12-14T04:38:38.919549+00:00",
+  "expires_at": "2026-12-14T04:52:32.651126+00:00",
+  "basis": "Actual owner instruction approving implementation and validation of this bounded full policy demo",
+  "owner_statement": "ok, gi\u1edd h\u00e3y l\u00e0m l\u1ea1i \u0111\u1ec3 quay demo full n\u00e8",
+  "authorization_sha256": "a2499475b6b940e0901acb501ad1a0dd5f3ef33af6f87d034a3dc9808ea6b646",
+  "confirmation": "owner_instruction_for_agent_validation; not a human terminal keystroke",
+  "recorded_by": "Agent acting for owner",
+  "cryptographic_identity_verification": false
+}

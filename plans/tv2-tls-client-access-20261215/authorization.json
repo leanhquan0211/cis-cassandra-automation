@@ -1,0 +1,12 @@
+{
+  "record_type": "owner_request_record",
+  "source": "Current owner conversation relaying TV2's request to grant access to /etc/cassandra/tls on cass-dev1",
+  "implementation_scope": "Subset of requested access: traverse/list directory and read existing CA plus client probe certificate/key only",
+  "not_authorized_by_this_operation": [
+    "Changing Cassandra role passwords or privileges",
+    "Writable access to server TLS keys and stores",
+    "Changing permissions on other nodes"
+  ],
+  "recorded_by": "Agent",
+  "note": "Records the conversational request. Not a cryptographic signature or evidence of a human terminal confirmation."
+}

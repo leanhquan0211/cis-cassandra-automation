@@ -27,17 +27,7 @@ Bản chia sẻ chỉ đổi `policy_ref` sang đường dẫn trong repo. Dữ 
 trạng thái và thời điểm thu thập được giữ nguyên; plan được xuất lại từ JSON này.
 Thư mục không chứa Terraform, SSH key, mật khẩu hoặc báo cáo giữa kỳ cá nhân.
 
-Để xuất lại báo cáo, chạy từ thư mục gốc repo sau khi cài dependencies theo
-[hướng dẫn TV3](../checks/access/README.md):
-
-```bash
-python -m checks.access report \
-  --input KetQuaKiemTraNhom/results.json \
-  --out KetQuaKiemTraNhom/report.html
-python -m checks.access report \
-  --input KetQuaKiemTraNhom/results.json \
-  --out KetQuaKiemTraNhom/report.pdf
-```
-
-Bộ xuất báo cáo đọc được kết quả TV1, TV2, TV3 và TV4 theo schema chung.
-Khi tích hợp, dùng kết quả của cùng một lần audit; không gộp các lần chạy khác nhau.
+Bộ checker/xuất báo cáo đã tạo dữ liệu lịch sử này không còn trong nhánh
+hiện hành. Không chạy lại lệnh cũ hoặc ghi đè các kết quả đã lưu. Cấu trúc
+và lệnh audit/report hiện tại nằm ở [hướng dẫn nhanh](../docs/QUICKSTART.md).
+Lượt nghiệm thu mới phải dùng kết quả cùng một lần audit, không ghép các lần chạy.

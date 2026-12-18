@@ -10,14 +10,31 @@ import tempfile
 import yaml
 
 NAMESPACE_OWNERSHIP = {
-    **dict.fromkeys(("cluster_name", "seed_provider", "data_file_directories",
-                     "commitlog_directory", "saved_caches_directory",
-                     "endpoint_snitch", "allocate_tokens_for_local_replication_factor"), "TV1"),
+    **dict.fromkeys(
+        (
+            "cluster_name",
+            "seed_provider",
+            "data_file_directories",
+            "commitlog_directory",
+            "saved_caches_directory",
+            "endpoint_snitch",
+            "allocate_tokens_for_local_replication_factor",
+        ),
+        "TV1",
+    ),
     **dict.fromkeys(("authenticator", "authorizer", "role_manager"), "TV2"),
-    **dict.fromkeys(("listen_address", "listen_interface", "network_authorizer",
-                     "rpc_address"), "TV3"),
-    **dict.fromkeys(("audit_logging_options", "server_encryption_options",
-                     "client_encryption_options"), "TV4"),
+    **dict.fromkeys(
+        ("listen_address", "listen_interface", "network_authorizer", "rpc_address"),
+        "TV3",
+    ),
+    **dict.fromkeys(
+        (
+            "audit_logging_options",
+            "server_encryption_options",
+            "client_encryption_options",
+        ),
+        "TV4",
+    ),
 }
 
 
@@ -25,6 +42,7 @@ class UniqueKeyLoader(yaml.SafeLoader):
     """Reject duplicate YAML keys instead of silently accepting the last value."""
 
 
+# Đọc mapping YAML và từ chối khóa trùng hoặc không hợp lệ.
 def _mapping(loader, node, deep=False):
     result = {}
     for key_node, value_node in node.value:
@@ -35,9 +53,12 @@ def _mapping(loader, node, deep=False):
     return result
 
 
-UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
+UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping
+)
 
 
+# Đọc YAML có mapping gốc hợp lệ và không chứa khóa trùng.
 def load_mapping(path):
     with Path(path).open(encoding="utf-8") as handle:
         value = yaml.load(handle, Loader=UniqueKeyLoader)
@@ -47,6 +68,7 @@ def load_mapping(path):
     return value
 
 
+# Ghép dictionary sau khi kiểm quyền sở hữu từng khóa.
 def merge_cassandra_yaml(base_yaml, module_updates, module_owner):
     if module_owner not in {"TV1", "TV2", "TV3", "TV4"}:
         raise PermissionError("Unknown module owner")
@@ -65,11 +87,16 @@ def merge_cassandra_yaml(base_yaml, module_updates, module_owner):
     return result
 
 
+# Ghi cấu hình qua file tạm rồi thay thế nguyên tử.
 def atomic_write(path, content):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if (path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o777 == 0o600
-            and path.read_text(encoding="utf-8") == content):
+    if (
+        path.is_file()
+        and not path.is_symlink()
+        and path.stat().st_mode & 0o777 == 0o600
+        and path.read_text(encoding="utf-8") == content
+    ):
         return
     fd, name = tempfile.mkstemp(prefix=".cis-lab-", dir=path.parent)
     try:
@@ -83,15 +110,26 @@ def atomic_write(path, content):
             os.unlink(name)
 
 
+# Đọc tham số và thực hiện kiểm tra/ghép YAML.
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Render an offline Cassandra config candidate")
+    parser = argparse.ArgumentParser(
+        description="Render an offline Cassandra config candidate"
+    )
     parser.add_argument("--base", required=True)
-    parser.add_argument("--updates", required=True, nargs="+", help="One or more dictionaries TV1..TV4 -> owned updates")
+    parser.add_argument(
+        "--updates",
+        required=True,
+        nargs="+",
+        help="One or more dictionaries TV1..TV4 -> owned updates",
+    )
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     base, out = Path(args.base), Path(args.out)
     updates = [Path(path) for path in args.updates]
-    if out.resolve() in {base.resolve(), *(path.resolve() for path in updates)} or out.resolve().is_relative_to(Path('/etc')):
+    if out.resolve() in {
+        base.resolve(),
+        *(path.resolve() for path in updates),
+    } or out.resolve().is_relative_to(Path("/etc")):
         parser.error("Output must be a separate offline candidate, outside /etc")
     try:
         result = load_mapping(base)
@@ -104,7 +142,10 @@ def main(argv=None):
                 result = merge_cassandra_yaml(result, values, owner)
         atomic_write(out, yaml.safe_dump(result, sort_keys=False))
     except (OSError, ValueError, PermissionError, TypeError, yaml.YAMLError):
-        parser.exit(2, "Render rejected: unreadable input or invalid namespace/YAML; no candidate written\n")
+        parser.exit(
+            2,
+            "Render rejected: unreadable input or invalid namespace/YAML; no candidate written\n",
+        )
     return 0
 
 

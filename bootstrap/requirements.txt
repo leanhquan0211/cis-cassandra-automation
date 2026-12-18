@@ -1,3 +1,0 @@
-PyYAML>=6.0,<7
-jsonschema>=4.20,<5
-# Install provisioning dependencies from ../requirements-ansible.txt on Python 3.14.

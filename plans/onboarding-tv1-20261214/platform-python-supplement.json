@@ -1,0 +1,13 @@
+{
+  "kind": "member-access-command-compatibility-supplement",
+  "original_plan_sha256": "c4dfcf61e43d9a97cc956ac86cd4131147f2f2b4c960a24f4acedba3383ff0ea",
+  "authorization_basis": "Owner's current request to grant TV1 working access equivalent to TV3, including the TV1 platform audit on all nodes",
+  "discovery_run": "run-615f7adf995c4d6190a5dea2d97a9b65",
+  "discovery": "Platform SSH collector invokes sudo python3; named CQL collectors invoke the venv interpreter. The copied TV3 sudoers entry authorizes only the venv interpreter, causing 21 collection ERROR results for TV1 platform.",
+  "targets": ["cass-dev1", "cass-dev2", "cass-int3"],
+  "path": "/etc/sudoers.d/cis-audit-tv1",
+  "expected_original": "tv1 ALL=(root) NOPASSWD: /opt/cis-lab/venv/bin/python\n",
+  "replacement": "tv1 ALL=(root) NOPASSWD: /opt/cis-lab/venv/bin/python, /usr/bin/python3\n",
+  "impact": "Same effective node root capability already authorized through arbitrary Python; add the actual system-Python command used by TV1. No controller sudo, service restart, password change or checker/status edits.",
+  "validation": "Validate with visudo, then repeat TV1 platform audit and independent full audit. Preserve the failed collection run."
+}

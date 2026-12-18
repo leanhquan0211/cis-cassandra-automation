@@ -1,0 +1,14 @@
+control_id: '3.8'
+assessment: M
+source_pages:
+- 48
+- 49
+final_pass_requires: technical_status=PASS and all required answers=true with an explicit
+  human confirmation
+questions:
+- id: owners
+  question: Từng superuser có người chịu trách nhiệm và được chấp thuận?
+  required: true
+- id: necessary
+  question: Từng superuser thực sự cần quyền quản trị cao nhất?
+  required: true

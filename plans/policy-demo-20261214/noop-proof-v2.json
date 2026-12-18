@@ -1,0 +1,88 @@
+{
+  "fresh_session": "full-policy-20261214-v2",
+  "config_mtime_hash_and_main_pid_unchanged": true,
+  "before": {
+    "cass-dev1": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "ed301df3f7eee3ee4461be6d09f0e25061910a521d6fa7fef38f1c40846a48a9",
+          "mtime_ns": 1797223258647583306
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "c85fa93ff003c9fd05ee16a5d420aa70833d0cc6f26e9506c3dbb4813d666ed4",
+          "mtime_ns": 1797223258652583348
+        }
+      },
+      "pid": "70112"
+    },
+    "cass-dev2": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "4d4c5063166fd38759004b0bbddb4b7da69a3398987571d5198e934b970f933c",
+          "mtime_ns": 1797161089814957053
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+          "mtime_ns": 1760470713000000000
+        }
+      },
+      "pid": "3082"
+    },
+    "cass-int3": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "1c8b0c61895412a05584b9c0db361c48685e3d622a8a5a8d9e637bb5edb51479",
+          "mtime_ns": 1797161090867207883
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+          "mtime_ns": 1760470713000000000
+        }
+      },
+      "pid": "3701"
+    }
+  },
+  "after": {
+    "cass-dev1": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "ed301df3f7eee3ee4461be6d09f0e25061910a521d6fa7fef38f1c40846a48a9",
+          "mtime_ns": 1797223258647583306
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "c85fa93ff003c9fd05ee16a5d420aa70833d0cc6f26e9506c3dbb4813d666ed4",
+          "mtime_ns": 1797223258652583348
+        }
+      },
+      "pid": "70112"
+    },
+    "cass-dev2": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "4d4c5063166fd38759004b0bbddb4b7da69a3398987571d5198e934b970f933c",
+          "mtime_ns": 1797161089814957053
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+          "mtime_ns": 1760470713000000000
+        }
+      },
+      "pid": "3082"
+    },
+    "cass-int3": {
+      "files": {
+        "/etc/cassandra/cassandra.yaml": {
+          "sha256": "1c8b0c61895412a05584b9c0db361c48685e3d622a8a5a8d9e637bb5edb51479",
+          "mtime_ns": 1797161090867207883
+        },
+        "/etc/cassandra/logback.xml": {
+          "sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+          "mtime_ns": 1760470713000000000
+        }
+      },
+      "pid": "3701"
+    }
+  },
+  "no_restart": true,
+  "source_guard_update": "Two client guards added after the live cycle; backend unchanged and final fresh baseline audited again"
+}

@@ -66,11 +66,11 @@
         that:
           - identity.address == ansible_host
           - identity.cluster_name == cluster_name
-          - identity.release_version == '4.0.19'
+          - identity.release_version == '4.0.21'
           - identity.dc == datacenter
           - identity.rack == rack
           - identity.peers.keys() | list | sort == groups['cassandra_nodes'] | difference([inventory_hostname]) | map('extract', hostvars, 'ansible_host') | sort
-        fail_msg: 'Endpoint {{ ansible_host }} returned {{ identity }}; expected {{ cluster_name }}, 4.0.19, {{ datacenter }}/{{ rack }}.'
+        fail_msg: 'Endpoint {{ ansible_host }} returned {{ identity }}; expected {{ cluster_name }}, 4.0.21, {{ datacenter }}/{{ rack }}.'
 
     - name: Verify peer DC and rack against the complete inventory
       vars:

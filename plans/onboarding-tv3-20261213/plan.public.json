@@ -1,0 +1,99 @@
+{
+  "record_type": "redacted_historical_reference_not_executable",
+  "source_file": "plan.json (private, excluded from Git)",
+  "source_sha256": "4ec7cfd93fde3125e6e0532b53fceab36db3704483f2aa70783c8414d93ffa7b",
+  "redacted_fields": [
+    "proposed_privileged_changes[1].password"
+  ],
+  "plan": {
+    "schema_version": "1.0",
+    "kind": "member-live-audit-access-plan",
+    "plan_id": "onboarding-tv3-20261213-audit",
+    "state": "OWNER_APPROVED",
+    "member": "Doan Van Tai / TV3",
+    "linux_user": "tv3",
+    "scope": [
+      "cass-dev1",
+      "cass-dev2",
+      "cass-int3"
+    ],
+    "controller": "ctrl-dev",
+    "already_prepared": [
+      "Controller tv3 account with supplied laptop public key, no controller sudo",
+      "Separate controller-to-node SSH identity; tv3 accounts on all three nodes without sudo",
+      "Private SSH from tv3 controller account to all three nodes verified",
+      "Member checkout on feature/access-policy at cabb250c2bcd304c701ffd291edea40173d706a3",
+      "Separate venv; 236 tests and 52 subtests passed"
+    ],
+    "public_ssh": {
+      "rule": "AllowTeamSSH",
+      "destination": "controller TCP 22 only",
+      "source": "0.0.0.0/0 - explicit owner override for controller TCP 22 only",
+      "public_node_ssh": false,
+      "impact": "Applies to controller TCP 22 for every valid SSH account, not only tv3; SSH public keys remain required"
+    },
+    "proposed_privileged_changes": [
+      {
+        "kind": "node_sudo",
+        "targets": [
+          "cass-dev1",
+          "cass-dev2",
+          "cass-int3"
+        ],
+        "path": "/etc/sudoers.d/cis-audit-tv3",
+        "proposed_rule": "tv3 ALL=(root) NOPASSWD: /opt/cis-lab/venv/bin/python",
+        "impact": "Arbitrary Python runs as root. This is effective root access, not a read-only sandbox."
+      },
+      {
+        "kind": "cql_role",
+        "role": "tv3_audit",
+        "can_login": true,
+        "is_superuser": true,
+        "datacenters": "all lab datacenters",
+        "password": "***",
+        "impact": "Superuser can modify any Cassandra data or permissions; needed by the current collector for complete enumeration."
+      },
+      {
+        "kind": "policy_candidate",
+        "base": "policies/approved-lab-20261213.yml",
+        "new_candidate": "policies/team-tv3-20261213.yml",
+        "updates": [
+          "Add tv3_audit to auth.approved_superusers",
+          "Add tv3_audit as approved LOGIN/SUPERUSER with no memberships",
+          "Record actual owner approval for this new policy; do not overwrite the frozen handover policy"
+        ]
+      },
+      {
+        "kind": "private_credentials",
+        "destination": "/home/tv3/.config/cis-lab/credentials.json",
+        "mode": "0600 owned by tv3",
+        "audit_login": "tv3_audit, unique generated password",
+        "probe_login": "Existing app_reader demo login for DC1 allow / DC2 deny, if approved",
+        "tls": "Use the existing node-local verified TLS/probe material; do not distribute owner SSH key or CA signing key"
+      }
+    ],
+    "verification": [
+      "tv3 runs collector Python via sudo on all three nodes",
+      "Named CQL login works on all three endpoints with CA/SAN verification",
+      "Run TV3 access module against all three nodes with the new approved policy",
+      "Owner runs a separate full audit; retain unresolved 1.2/1.3/1.4 honestly"
+    ],
+    "rollback": [
+      "Disable the new login and remove only the newly created sudoers grant if access must be revoked",
+      "Drop only the newly provisioned tv3_audit role after checking its state, then select the prior policy and verify with owner credentials",
+      "Keep member home/code/evidence; do not delete user files or restore individual nodes",
+      "A later B0 restore removes node accounts created after the snapshot; provision access again from the recorded plan"
+    ],
+    "not_authorized_by_this_file": [
+      "Controller sudo",
+      "Password/auth/TLS changes to existing identities",
+      "Fault injection, restart, restore, main merge or arbitrary root operations",
+      "Changing owner keys or exposing any Cassandra node or ports 7000/9042 to the Internet"
+    ],
+    "approval_required": true,
+    "approved": true,
+    "executable": false,
+    "approved_at_utc": "2026-12-13T16:19:26Z",
+    "owner_approval_receipt": "plans/onboarding-tv3-20261213/approval.json"
+  }
+}

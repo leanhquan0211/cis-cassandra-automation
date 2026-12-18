@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "kind": "member-access-execution-verification",
+  "plan_sha256": "4ec7cfd93fde3125e6e0532b53fceab36db3704483f2aa70783c8414d93ffa7b",
+  "policy_sha256": "8853da42c3daf0830f253c0467929a41e5f76fd21ee93c051deda906141a45d7",
+  "grant_completed_at_utc": "2026-12-13T16:25:41.851704+00:00",
+  "member": "tv3",
+  "network": {
+    "controller_ssh_source": "0.0.0.0/0",
+    "controller_ssh_port": 22,
+    "key_only": true,
+    "root_ssh": false,
+    "owner_rule_unchanged": true,
+    "node_nsg_unchanged": true
+  },
+  "node_sudo_python_verified_uid": 0,
+  "node_sudo_verified_count": 3,
+  "cql_role": "tv3_audit",
+  "named_tls_login_verified_endpoints": 3,
+  "controller_sudo": false,
+  "member_credentials_mode": "0600",
+  "runs": {
+    "tv3": {
+      "run_id": "run-7d87b290ff324eab9170fd820d799e1c",
+      "results_sha256": "73fce8d97ac2a4d359bed65af1c27e78f815fb4d7730bc09870da0c2e1b55773",
+      "counts": {
+        "PASS": 7
+      },
+      "out": "artifacts/run-tv3-access-20261213T162707Z"
+    },
+    "labadmin": {
+      "run_id": "run-b606bc89d08e4c4fb87ba6b461b4ccb8",
+      "results_sha256": "3f8229a23d6c45fcd7d2fcd8ea54200838a03611113d60de02a12e8f9cfdf490",
+      "counts": {
+        "PASS": 41,
+        "NEEDS_REVIEW": 9
+      },
+      "out": "artifacts/run-owner-full-after-tv3-20261213T162720Z"
+    }
+  },
+  "operator": "AI on behalf of owner; access audit actually executed as Linux tv3",
+  "tai_laptop_login": "Not yet independently verified; Tai must use his own private key",
+  "checkpoint_B0": "Preserved; new node accounts and CQL role must be reprovisioned after B0 restore",
+  "checkpoint_B1": "Not created",
+  "secrets_in_artifacts": false
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "owner-requested-policy-hardening-demo-validation",
+  "owner": "Lê Anh Quân / TV4 — chủ repository và lab",
+  "owner_statement": "ok, giờ hãy làm lại để quay demo full nè",
+  "context": "Owner agreed to the described full-audit, real-fault, policy-based remediation and operator-terminal-confirmation workflow, then explicitly requested implementation for recording the full demo.",
+  "authorized_validation_scope": {
+    "cluster": "CISLab",
+    "fault_target": "cass-dev1",
+    "controls_mutated": ["4.1", "4.2"],
+    "fault": "Set ROOT logging OFF on disk/runtime and disable audit_logging_options.enabled on the selected lab node",
+    "remediation": "Derive logging and audit settings from the existing approved team policy, apply them, then collect a new full audit",
+    "restart": "Drain and restart only the selected lab node when audit YAML changes; verify all three nodes UN",
+    "emergency_recovery": "Private backups/watchdog only on error or explicit recover; record any recovery honestly",
+    "operator_during_validation": "Agent acting for owner; record an actual owner-instruction receipt bound to each generated plan, never pretend the human typed an interactive response",
+    "operator_during_recording": "Human operator reads the displayed plan and types its short hash; AI is not part of the audit/apply runtime"
+  },
+  "limits": [
+    "Full audit covers all 20 controls; automatic remediation in this demo supports logging/audit controls 4.1 and 4.2 only",
+    "Do not auto-delete roles or alter existing identities, passwords, auth, TLS, topology, data, software versions or snapshots",
+    "Block ERROR, NEEDS_REVIEW, unsupported FAIL or unexpected node drift rather than forcing a green report",
+    "Keep existing member checkouts and keys intact; do not commit, push or merge main",
+    "This file records the real instruction from the conversation, not a cryptographic signature"
+  ]
+}

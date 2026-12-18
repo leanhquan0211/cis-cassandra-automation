@@ -1,0 +1,57 @@
+{
+  "kind": "platform-patch-refresh",
+  "state": "PROPOSED_REQUIRES_OWNER_BASELINE_EXCEPTION",
+  "targets": ["cass-dev1", "cass-dev2", "cass-int3"],
+  "resource_group": "rg-cis-audit-20261213",
+  "changes": {
+    "java": {
+      "before": "Temurin 8u472-b08",
+      "after": "Temurin 8u514-b01",
+      "java_major": 8,
+      "download": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz",
+      "sha256": "27eda854481d20806d918b30cdd417c6bed4fd15882e24f3595dc8ae7fb5d095",
+      "source_url": "https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available"
+    },
+    "cassandra": {
+      "before": "4.0.19",
+      "after": "4.0.21",
+      "series": "4.0",
+      "download": "https://dlcdn.apache.org/cassandra/4.0.21/apache-cassandra-4.0.21-bin.tar.gz",
+      "sha256": "b5916619a0f64a414f838bc99a90540b60d057fe028c84c575a05f7d0a9ce15f",
+      "source_url": "https://cassandra.apache.org/_/download.html"
+    },
+    "python": {
+      "runtime": "3.10.12",
+      "minimum_python_version": "3.10.12",
+      "distribution": "Ubuntu 22.04",
+      "required_package_revision": "3.10.12-1~22.04.19",
+      "packages": ["python3.10", "python3.10-minimal", "libpython3.10-minimal", "libpython3.10-stdlib"],
+      "source_url": "https://ubuntu.com/security/notices/USN-9531-1",
+      "observed": "All three nodes already have the reviewed Ubuntu revision; collect package evidence rather than upgrading the upstream Python version"
+    }
+  },
+  "execution": [
+    "Verify no active member/TV4 fault and record independent full BEFORE audit",
+    "Create a coordinated B1 checkpoint of the current hardened three-node state; preserve B0 and original disks; record actual snapshot/restore verification state truthfully",
+    "Download release archives from official sources and verify the exact SHA256 before extracting/staging",
+    "Preserve current binaries/config and upgrade one node at a time, drain/stop/start with Java 8 and Cassandra 4.0 patch versions only",
+    "Wait for all three UN nodes and authenticated verified-TLS CQL health after each node; stop on any failure",
+    "Apply reviewed platform policy with official sources, actual owner approval, date/expiry and Python package evidence",
+    "Run regression and independent full AFTER; only claim all PASS if live evidence actually satisfies every control",
+    "Prepare fresh separate owner rehearsal checkouts/states for TV1, TV2 and TV3 with step-by-step audit/fault/harden/audit commands"
+  ],
+  "limits": [
+    "Requires explicit exception to the exact version pins in AGENTS.md section 5.3; no Java 11/17 or Cassandra 5.x",
+    "No password, user grants, TLS verification bypass, DC/topology reset, data reset, main merge or push",
+    "No fixture policy, invented human approver, fabricated current=true or editing saved result statuses",
+    "Do not run upgradesstables or write data using new-format features during rollback validation",
+    "If rollback is needed, stop coordinated activity and use the captured current checkpoint/retained old binaries according to verified compatibility; do not mix old snapshot nodes into a newer running cluster",
+    "The owner may reject the patch refresh; then version controls cannot honestly be promised PASS merely by changing labels"
+  ],
+  "approval": {
+    "approved": false,
+    "approved_by": null,
+    "approved_at": null,
+    "policy_scope": "Actual refreshed lab; never approve the old releases as current just to make the report green"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "drift_output": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-policy-drift-20261214T043936Z-fa937e",
+  "after_output": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-policy-after-20261214T044137Z-1cc824",
+  "after_run_id": "run-468099a0e8f44eba9160dbcf1011423b",
+  "drift_counts": {
+    "PASS": 48,
+    "FAIL": 2
+  },
+  "after_counts": {
+    "PASS": 50
+  },
+  "policy_applied_from_desired_state": true,
+  "emergency_recovery_used": false,
+  "idempotent_repeat": {
+    "unchanged_files_and_runtime": true,
+    "unchanged_main_pid": true,
+    "restart": false
+  },
+  "actor": "Agent validating on behalf of owner; human terminal confirmation separately tested offline",
+  "snapshot_restore_performed": false,
+  "scope": "Full 20-control audit; remediation 4.1/4.2 on cass-dev1"
+}

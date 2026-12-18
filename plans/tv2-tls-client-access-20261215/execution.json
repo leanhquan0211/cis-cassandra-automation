@@ -1,0 +1,30 @@
+{
+  "target": "cass-dev1",
+  "linux_user": "tv2",
+  "granted": {
+    "/etc/cassandra/tls": "r-x",
+    "/etc/cassandra/tls/ca.crt": "r--",
+    "/etc/cassandra/tls/probe.crt": "r--",
+    "/etc/cassandra/tls/probe.key": "r--"
+  },
+  "write_access": false,
+  "node_private_key_readable": false,
+  "node_keystore_readable": false,
+  "file_contents_unchanged": true,
+  "owners_groups_modes_preserved": true,
+  "cassandra_config_unchanged": true,
+  "cassandra_process_unchanged": true,
+  "rollback_record": "/var/lib/cis-lab/access-tv2-tls-20261215/original-acls.json",
+  "login_verification": {
+    "linux_uid": 1003,
+    "role": "tv2_audit",
+    "can_login": true,
+    "is_superuser": true,
+    "cluster": "CISLab",
+    "verified_tls_login": true,
+    "hostname_verification": true,
+    "certificate_verification": true,
+    "role_or_password_changed": false
+  },
+  "completed_at_utc": "2026-12-14T17:41:50.096027+00:00"
+}

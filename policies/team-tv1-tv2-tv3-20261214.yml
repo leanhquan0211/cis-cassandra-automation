@@ -1,0 +1,165 @@
+# Additive owner-requested TV2 onboarding; existing patch review evidence unchanged.
+policy_version: '1.0'
+profile: level1_cassandra_linux
+approved_by: Lê Anh Quân / TV4 — chủ repository và lab
+approved_at: '2026-12-14T13:37:41.283232+00:00'
+review_due: '2027-01-12'
+platform:
+  minimum_python_version: 3.10.12
+  update_review:
+    '1.2':
+      baseline_version: 1.8.0_514
+      source_url: https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available
+      reviewed_at: '2026-12-13T18:56:37Z'
+      expires_at: '2026-12-20T18:56:37+00:00'
+      approved_by: Lê Anh Quân / TV4 — chủ repository và lab
+      current: true
+    '1.3':
+      baseline_version: 3.10.12
+      source_url: https://ubuntu.com/security/notices/USN-9531-1
+      reviewed_at: '2026-12-13T18:56:37Z'
+      expires_at: '2026-12-20T18:56:37+00:00'
+      approved_by: Lê Anh Quân / TV4 — chủ repository và lab
+      current: true
+    '1.4':
+      baseline_version: 4.0.21
+      source_url: https://cassandra.apache.org/_/download.html
+      reviewed_at: '2026-12-13T18:56:37Z'
+      expires_at: '2026-12-20T18:56:37+00:00'
+      approved_by: Lê Anh Quân / TV4 — chủ repository và lab
+      current: true
+  dedicated_user: cassandra
+  dedicated_group: cassandra
+  disallowed_users:
+  - root
+  clock_sync:
+    enabled: true
+    max_abs_offset_ms: 100
+    service_names:
+    - chrony
+    - ntp
+    - systemd-timesyncd
+  supported_os_distros:
+  - Ubuntu 22.04
+  - Ubuntu 24.04
+  - Ubuntu 26.04
+  required_java_version: 1.8.0
+  required_cassandra_major: '4.0'
+  baseline_versions:
+    java: 1.8.0_514
+    cassandra: 4.0.21
+  python_security:
+    os: ubuntu
+    os_version: '22.04'
+    executable: /usr/bin/python3.10
+    packages:
+      python3.10: 3.10.12-1~22.04.19
+      python3.10-minimal: 3.10.12-1~22.04.19
+      libpython3.10-minimal: 3.10.12-1~22.04.19
+      libpython3.10-stdlib: 3.10.12-1~22.04.19
+auth:
+  authenticator: PasswordAuthenticator
+  authorizer: CassandraAuthorizer
+  role_manager: CassandraRoleManager
+  default_user_disabled: true
+  approved_superusers:
+  - tv2_audit
+  - lab_dba
+  - tv3_audit
+  - tv1_audit
+access:
+  closed_world_permissions: true
+  allowed_node_networks:
+  - 192.168.56.0/24
+  disallowed_listen_addresses:
+  - 0.0.0.0
+  network_authorizer: CassandraNetworkAuthorizer
+  datacenter_authorization_enabled: true
+  datacenter_probe:
+    role: app_reader
+    allowed_datacenter: DC1
+    denied_datacenter: DC2
+  approved_roles:
+  - role: lab_dba
+    is_superuser: true
+    can_login: true
+    member_of: []
+    permissions: []
+  - role: cassandra
+    is_superuser: false
+    can_login: false
+    member_of: []
+    permissions: []
+  - role: app_writer
+    is_superuser: false
+    can_login: true
+    member_of:
+    - writer_role
+    permissions: []
+  - role: app_reader
+    is_superuser: false
+    can_login: true
+    member_of:
+    - reader_role
+    permissions: []
+  - role: writer_role
+    is_superuser: false
+    can_login: false
+    member_of: []
+    permissions:
+    - permission: SELECT
+      resource: data/table/cis_demo/items
+    - permission: MODIFY
+      resource: data/table/cis_demo/items
+  - role: reader_role
+    is_superuser: false
+    can_login: false
+    member_of: []
+    permissions:
+    - permission: SELECT
+      resource: data/table/cis_demo/items
+  - role: tv3_audit
+    is_superuser: true
+    can_login: true
+    member_of: []
+    permissions: []
+  - role: tv1_audit
+    is_superuser: true
+    can_login: true
+    member_of: []
+    permissions: []
+  - role: tv2_audit
+    is_superuser: true
+    can_login: true
+    member_of: []
+    permissions: []
+observability_tls:
+  logging:
+    root_level: INFO
+    valid_levels:
+    - INFO
+    - DEBUG
+    - WARN
+    - ERROR
+    config_file: /etc/cassandra/logback.xml
+  audit:
+    enabled: true
+    logger: BinAuditLogger
+    audit_logs_dir: /var/log/cassandra/audit
+    roll_cycle: HOURLY
+    block: true
+    max_queue_weight: 268435456
+    max_log_size: 536870912
+    included_categories: AUTH,DCL,DDL
+    included_keyspaces: ''
+    excluded_keyspaces: system,system_schema,system_virtual_schema
+  tls:
+    internode_encryption: all
+    internode_optional: false
+    client_encryption_enabled: true
+    client_encryption_optional: false
+    min_tls_version: TLSv1.2
+    require_client_auth: true
+    require_endpoint_verification: true
+    keystore_path: /etc/cassandra/tls/node.keystore
+    truststore_path: /etc/cassandra/tls/node.truststore

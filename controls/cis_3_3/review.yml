@@ -1,0 +1,14 @@
+control_id: '3.3'
+assessment: M
+source_pages:
+- 38
+- 39
+final_pass_requires: technical_status=PASS and all required answers=true with an explicit
+  human confirmation
+questions:
+- id: necessary_roles
+  question: Mỗi role hiện có đều có nhu cầu được xác nhận?
+  required: true
+- id: least_privilege
+  question: Quyền trực tiếp và kế thừa đều cần thiết cho công việc?
+  required: true

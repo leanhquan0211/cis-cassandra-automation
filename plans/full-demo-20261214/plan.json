@@ -1,0 +1,336 @@
+{
+  "kind": "owner-coordinated-full-demo",
+  "session": "e5998823cc8345f1a2a375330c37aef8",
+  "ttl_seconds": 300,
+  "scenarios": {
+    "TV3": [
+      "Unique NOLOGIN NOSUPERUSER demo role outside approved policy",
+      "Private collector input omits datacenter_probe login",
+      "Collector uses SSH port 1 only for network probe on cass-int3"
+    ]
+  },
+  "targets": {
+    "service_and_roles": "cass-dev1",
+    "metadata": "cass-dev2",
+    "transport_failures_only": "cass-int3"
+  },
+  "baseline_runs": {
+    "TV3": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-demo-baseline-20261213T203852Z-bedf30"
+  },
+  "baseline": {
+    "TV3": [
+      [
+        "1.1",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.1",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.1",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "1.2",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.2",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.2",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "1.3",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.3",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.3",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "1.4",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.4",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.4",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "1.5",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.5",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.5",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "1.6",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "1.6",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "1.6",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "2.1",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "2.1",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "2.1",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "2.2",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "2.2",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "2.2",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "3.1",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "3.1",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "3.1",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "3.2",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "3.2",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "3.2",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "3.3",
+        "CISLab",
+        "PASS"
+      ],
+      [
+        "3.4",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "3.4",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "3.4",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "3.5",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "3.5",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "3.5",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "3.6",
+        "CISLab",
+        "PASS"
+      ],
+      [
+        "3.7",
+        "CISLab",
+        "PASS"
+      ],
+      [
+        "3.8",
+        "CISLab",
+        "PASS"
+      ],
+      [
+        "4.1",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "4.1",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "4.1",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "4.2",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "4.2",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "4.2",
+        "cass-int3",
+        "PASS"
+      ],
+      [
+        "5.1",
+        "CISLab",
+        "PASS"
+      ],
+      [
+        "5.2",
+        "cass-dev1",
+        "PASS"
+      ],
+      [
+        "5.2",
+        "cass-dev2",
+        "PASS"
+      ],
+      [
+        "5.2",
+        "cass-int3",
+        "PASS"
+      ]
+    ]
+  },
+  "input_source_hashes": {
+    "/home/labadmin/projects/cis-cassandra-full/inventories/azure.yml": "b5c729c320be0ff403388a6ec5f0a92924d7791306a2619cd7827d79470b9bf2",
+    "/home/labadmin/projects/cis-cassandra-full/policies/refreshed-lab-20261214.yml": "1e403840bb1886036d6f3d10cec6734566c83a87314881fee690911744e3fb34",
+    "/home/labadmin/.config/cis-lab/hardening-20261213-live-v2/credentials.json": "944de0dcf353bf7702a4d0334ec2164d3e6697005a42c652b62c8934770c2ec2",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/contracts.py": "d5443b4fe64f3097e6063c2e55ee0876496e01c8eae0f145be97d60c317226b4",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/presentation.py": "3aae38ff24223ee0421c92e8c3b5f5977254e232eabc1ab077756e1a63010e5c",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/report.py": "c846a501e0ea09859f55cad6e3f72b3b42731dd9e84f22888207296639eb7d3c",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/__init__.py": "1495ea4b8f5d96321f7af01d53312761326a23ee77aa3880031102278d44da89",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/assessment.py": "a87262387a2a93c665049af881967ab4ff72db4a27e429797031fe18ceee6ca7",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/connection.py": "611c83f22cfefad83602ff8779e9d5f6cec048f0ea59038c35088c9eea601046",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/cli.py": "3c8f3ef74622ef79b6a49843a0bf49ee0fc4bcbbfe414b5a888923c94b269735",
+    "/home/labadmin/projects/cis-cassandra-full/checks/platform/collector.py": "50195d6d0378fe2a595665024e636e2862bfa43f84db9af7779054845c7080f6",
+    "/home/labadmin/projects/cis-cassandra-full/checks/platform/checker.py": "02a8dc306772df32fa4d45601e5cef17c4b4c95634de3f7130473e53bd7f55a5",
+    "/home/labadmin/projects/cis-cassandra-full/checks/auth/checker.py": "c8ef50b8cbab41b9fed9fd887d83cd98e5da331f5ffe62984b4e99896c502203",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/pdf_report.py": "322dcd3f24368f412fe7de5f56ede9bdc4c0202d5ca15a4053ad740f231a4cac",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/__main__.py": "9fa139db318b44f39dbf04b3dbd6b72196a5c85a2e1ff2436c4bb9dc8f754b6d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/report_text.py": "4ab291add5a46a53f3265907488c9c44ec32c28a650d18d241d2ed6723780bac",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/policy.py": "1a5e9d85c09972100c4913206962210ba1a9974ffd3b14ab228d0041db46e174",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/__init__.py": "1b5c40a7e600ffc022b4c343ec8e84fc28ff0b6405b21b8b583687ed84395506",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/common.py": "2cf056224a0b6f24583f572d1f69d961758f42a30e7f1932dff69d8d969fb51a",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/collector.py": "50b80f00c59dfe0aebf57340e2a704eba85941d2242513d57fa0ef9f46f6cbf8",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/remote_probe.py": "1c1c35b49aa437bc6ee9ed6f1d0e871db169b4179ecd5a0eeafd354ea276d2d9",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/remediation.py": "b8b9e31e0c64023218c6be4a9d7012e1b0d8cd7e88af381baef14c44520ec8cd",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/plan.py": "9a0ba340c83fb6d8f05ef5a181d551a3d1b66073f17aed375d63f148c9c65331",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_8_superusers.py": "90ff3d2712656fa3771007aa2f541889063efdf71637b63413817ea3076b209e",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_6_datacenter_authorization.py": "eae1d680def2af8cc796f0c3902e54959fcf2344536e573ae547bd2ab7966f6d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_7_user_roles.py": "eb43ea883df440b60246e43d402112ed85f2ee36e1457307ba0ebb7973f07f68",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_3_privileges.py": "e6b77c7efbef706d4b129bc965f59acf5afe4671a67a5877df5bd539753b9e25",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_5_listen_addresses.py": "02ae2b4f657e7769373d11cdd9678032c76de9ff256dbc530f92d7f5839b67ed",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_midterm.py": "21eaa9c391dd5a458dde03dec3e4769abf2564758a548181eb7e577a7fbfb950",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_final.py": "4d678f5138e125d2cc5bf1aeebfa0cb61ffd28e7fbc55206fb67f571fd545405",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_pdf_report.py": "2d4bd262b197e699e2f83ffbf1be6c1dab68ef5ac819ba9702d02113e32b9f37",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/demo_node.py": "36031f2242dddc389d303112a691bfe2ea2ec50d0090233e740c22b9bab0e6d7",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/checker.py": "d194fa22dac73dc79d305a598cd23f14618fc7fbe562b6a9897c6040c8b2a67d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/demo.py": "d5f00985219f3ab11be658929f9cd7fa4f82d8a23c3bdca95fa91e727c66ad06",
+    "/home/labadmin/projects/cis-cassandra-full/config/render.py": "4e5895b94dd829fe549d74f643490067422042629222bbf61ccc6813b9edf6fb",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/member_demo_runner.py": "dbf704f1d5a7e5341f0a6b7cbb8cd6a3c9aec6450a06d12c4bbfa4a9d4c1387b",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/member_demo.sh": "db068ae188a601868cca831232e9a5b88c999d35729dba545215cb4ec8c0a18f",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/member_demo_node.py": "6342f81bba2e0e5d9ea07d3890476a184538a49a822460f77e3ab8804d8b594d",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/member_demo.py": "505acdeb32402b8e7e1d31da658013a16acaf7328e20df0e56529ed4aafd3706",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/rehearse.sh": "d00ed4de4882b8ab52c79a9672d73f2e9710c328bb125fcddc395dae54e4fbf8",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/full_demo.py": "808660a7679e05839215ad59541578ccb1d7fa89d2812bdb7935b0d58b253e4c",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/full_demo_runner.py": "ddb5b0018899b5e81d3047577ba49eb02f3199bf7fb1bdfa88eb2eb5bcfd6909",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/full_demo.sh": "42e9190edf54efbf47607a8dd2bb22bbc544a8e0e7022335591061ec7309b1e2"
+  },
+  "recovery": "Start service, remove only isolated owned demo role, restore original YAML mtime, discard private inputs",
+  "limits": [
+    "NOLOGIN role is still a privilege change: owner approval required",
+    "No password/authenticator/authorizer/TLS/DC/data changes",
+    "No generic CIS apply backend; harden means restore captured demo baseline",
+    "Root watchdog is not a guarantee when VM/systemd/CQL is unavailable",
+    "Full audit uses one bounded fault group; not every control is deliberately broken"
+  ],
+  "audit_modules": [
+    "platform",
+    "auth",
+    "access",
+    "observability_tls"
+  ],
+  "expected_record_count": 50,
+  "expected_control_count": 20
+}

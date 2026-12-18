@@ -1,0 +1,25 @@
+{
+  "approved": true,
+  "session": "e5998823cc8345f1a2a375330c37aef8",
+  "plan_sha256": "6c0bff43ed3e72c11ee0fc83cea704767e02e275d4a9aa6f1da138d6048c92c5",
+  "approved_by": "Lê Anh Quân / TV4 — chủ repository và lab",
+  "approved_at": "2026-12-13T20:40:39.387088+00:00",
+  "expires_at": "2026-12-14T18:56:37Z",
+  "change_reference": "Owner request in current conversation: write/run a full demo after showing historical BEFORE; repeats the already authorized isolated-role scenario with full four-module audit scope.",
+  "allowed_scenarios": [
+    "TV3"
+  ],
+  "audit_modules": [
+    "platform",
+    "auth",
+    "access",
+    "observability_tls"
+  ],
+  "limits": [
+    "Only the declared isolated NOLOGIN NOSUPERUSER role, private missing DC probe input and one network probe transport failure",
+    "No auth/password/TLS/DC/version/data changes",
+    "Restore baseline and audit all 20 controls",
+    "No push or main merge"
+  ],
+  "recorded_by": "Agent recording actual owner instructions in this conversation; no cryptographic signature"
+}

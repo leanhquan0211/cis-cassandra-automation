@@ -1,0 +1,14 @@
+control_id: '3.5'
+assessment: M
+source_pages:
+- 42
+- 43
+final_pass_requires: technical_status=PASS and all required answers=true with an explicit
+  human confirmation
+questions:
+- id: approved_endpoint
+  question: Địa chỉ/interface thực tế được chấp thuận?
+  required: true
+- id: topology
+  question: Địa chỉ/interface phù hợp topology triển khai?
+  required: true

@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CISChangePlanV2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "kind",
+    "created_at_utc",
+    "expires_at_utc",
+    "source_audit",
+    "source_run",
+    "actions",
+    "skipped",
+    "ttl",
+    "test_only",
+    "expected",
+    "risk",
+    "recovery",
+    "engine",
+    "blocked",
+    "remediation_inputs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "kind": {
+      "enum": [
+        "fault",
+        "remediation"
+      ]
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_audit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_run": {
+      "type": "object"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "control_id",
+          "target",
+          "parameters",
+          "signed_approval_required"
+        ],
+        "properties": {
+          "control_id": {
+            "enum": [
+              "1.1",
+              "1.2",
+              "1.3",
+              "1.4",
+              "1.5",
+              "1.6",
+              "3.4",
+              "2.1",
+              "2.2",
+              "3.1",
+              "3.2",
+              "3.3",
+              "3.5",
+              "3.6",
+              "3.7",
+              "3.8",
+              "4.1",
+              "4.2",
+              "5.1",
+              "5.2"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
+          },
+          "parameters": {
+            "type": "object"
+          },
+          "signed_approval_required": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "skipped": {
+      "type": "array"
+    },
+    "ttl": {
+      "type": "integer",
+      "minimum": 180,
+      "maximum": 900
+    },
+    "test_only": {
+      "type": "boolean"
+    },
+    "expected": {
+      "type": "object"
+    },
+    "peer_expected": {
+      "type": "object"
+    },
+    "risk": {
+      "type": "string"
+    },
+    "recovery": {
+      "type": "string"
+    },
+    "engine": {
+      "enum": [
+        "general",
+        "logging",
+        "cql_fault"
+      ]
+    },
+    "blocked": {
+      "type": "array"
+    },
+    "remediation_inputs": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

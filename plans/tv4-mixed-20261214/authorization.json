@@ -1,0 +1,24 @@
+{
+  "kind": "owner-requested-three-cause-tv4-demo",
+  "owner": "Lê Anh Quân / TV4",
+  "instruction": "làm lại cho tôi bản tạo 3 lỗi rồi fix bằng 1 lần duy nhất đi, có 1 cái need 1 cái error 1 cái fail",
+  "scope": {
+    "checkout": "/home/labadmin/projects/cis-cassandra-tv4",
+    "audit": "TV4 on all three nodes: four controls and ten records",
+    "fault": "ROOT logging OFF only on cass-dev1; separate private incomplete unapproved demo policy; separate private credential with wrong client CA",
+    "fix": "One reviewed composite plan selects original unchanged approved policy and correct original client CA, collects a new audit, then applies only 4.1 logging remediation from that policy",
+    "node_changes": "No audit logging/auth/TLS/role/password/version/topology/data/NSG/snapshot changes; no restart for the planned ROOT-only mutation",
+    "validation_actor": "Agent acting on this explicit owner instruction; actual receipts bind each composite plan, never claim human typed a hash",
+    "recording_actor": "Owner reads the composite plan and confirms its hash once; the exact logging-only child plan inherits that confirmation with a parent-plan reference"
+  },
+  "limits": [
+    "Three causes may affect more than three records; never manufacture one row per state",
+    "Never copy human approval to the altered demo policy, disable TLS verification, change checker status or delete old evidence",
+    "Preserve private original credentials and approved policy; keep private demo inputs outside Git",
+    "Stop if approved-input audit has any unexpected ERROR, NEEDS_REVIEW or failure",
+    "Normal repair derives logging settings from approved policy; backups/watchdog only for emergency recovery",
+    "Return lab healthy and prepare a separate fresh recording session",
+    "No commit, push, main merge or Canva edits in this task",
+    "Instruction record, not a cryptographic signature"
+  ]
+}

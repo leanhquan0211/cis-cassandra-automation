@@ -1,0 +1,17 @@
+{
+  "approved": true,
+  "approved_by": "Lê Anh Quân / TV4 — chủ repository và lab",
+  "recorded_at_utc": "2026-12-14T01:52:24.204917+00:00",
+  "owner_statement": "hiện tại chỗ chưa key pub ban nãy đã có key của tv1, hãy thêm vào giống như tv3 cho tôi",
+  "approval_basis": "Explicit owner request to grant TV1 the same access as TV3 in this conversation",
+  "plan": "plans/onboarding-tv1-20261214/plan.json",
+  "plan_sha256": "c4dfcf61e43d9a97cc956ac86cd4131147f2f2b4c960a24f4acedba3383ff0ea",
+  "policy": "policies/team-tv1-tv3-20261214.yml",
+  "policy_sha256": "faaeb17cd104165ef105c8b70c8ddb670ca25d0e4a25351f13249d87af1190e1",
+  "laptop_public_key_sha256": "0e83d794fdcce0b1629b8908ac5f0db261596a155cf86e3011edde27db673b58",
+  "controller_sudo": false,
+  "node_python_sudo_effective_root": true,
+  "cql_role": "tv1_audit",
+  "cql_superuser": true,
+  "recorded_by": "Agent recording actual owner instruction; not a cryptographic signature"
+}

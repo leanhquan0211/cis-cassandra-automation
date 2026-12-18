@@ -1,0 +1,127 @@
+{
+  "completed_at_utc": "2026-12-14T13:40:31.996701+00:00",
+  "plan_sha256": "c950f8b509fd684921cef876c35022b987136c516b1285f78d10ba18b81723e3",
+  "policy_sha256": "35e3317eb8588abd2c58bca7c8b10c51d341dd7b4ea84d62c1915a14edfdabc9",
+  "retired_owner_demo_approvals": [
+    "tv4-demo-mixed-20261214",
+    "team-demo-20261214",
+    "team-demo-20261214-v2"
+  ],
+  "controller_user": "tv2",
+  "controller_sudo": false,
+  "node_sudo_python": [
+    "cass-dev1",
+    "cass-dev2",
+    "cass-int3"
+  ],
+  "cql_role": "tv2_audit",
+  "named_tls_endpoints_verified": 3,
+  "laptop_private_key_tested": false,
+  "verified_at_utc": "2026-12-14T13:42:45.980479+00:00",
+  "runs": {
+    "tv2": {
+      "run_id": "run-388ace57ee9d41c6b6b2d1c91d8ab4c6",
+      "source_mode": "ssh",
+      "counts": {
+        "PASS": 12
+      },
+      "policy_sha256": "35e3317eb8588abd2c58bca7c8b10c51d341dd7b4ea84d62c1915a14edfdabc9",
+      "inventory_sha256": "ba58872f592196c4558d27e980a4e43b92b6ee23ac725062b6afab8e5d604725",
+      "results_sha256": "6635cb963f14113acd511eb2ecfeb475f0e808d356e34b3026549d36e838188c",
+      "out": "/home/tv2/projects/cis-cassandra-automation/artifacts/run-tv2-auth-tv2-onboarding-20261214T134130Z",
+      "exit_code": 0,
+      "operator": "Owner/Agent verifying under Linux tv2",
+      "records": 12,
+      "control_count": 4
+    },
+    "tv1": {
+      "run_id": "run-c6091ab93685422f9b58abf9d8b852db",
+      "source_mode": "ssh",
+      "counts": {
+        "PASS": 21
+      },
+      "policy_sha256": "35e3317eb8588abd2c58bca7c8b10c51d341dd7b4ea84d62c1915a14edfdabc9",
+      "inventory_sha256": "42cc544c6c571c68536d9b52bf2f9198ffea5c9b2587f1d096a250b830d10e9e",
+      "results_sha256": "49684959ee7737c5dc482d73ffe091e8e1c1a5a683f6c27f5bf8dda1a81f4a98",
+      "out": "/home/tv1/projects/cis-cassandra-automation/artifacts/run-tv1-platform-tv2-onboarding-20261214T134147Z",
+      "exit_code": 0,
+      "operator": "Owner/Agent verifying under Linux tv1",
+      "records": 21,
+      "control_count": 7
+    },
+    "tv3": {
+      "run_id": "run-234d80a5d242479e93e63b433032e3eb",
+      "source_mode": "ssh",
+      "counts": {
+        "PASS": 7
+      },
+      "policy_sha256": "35e3317eb8588abd2c58bca7c8b10c51d341dd7b4ea84d62c1915a14edfdabc9",
+      "inventory_sha256": "7538389de90be93bc92469a7ebeef8989556cf311beee937d885cf03f20d2bff",
+      "results_sha256": "7808d2a4068482164ba2cfcb4173f9b77aa1bf39146083dad6cc3d397699f0be",
+      "out": "/home/tv3/projects/cis-cassandra-automation/artifacts/run-tv3-access-tv2-onboarding-20261214T134153Z",
+      "exit_code": 0,
+      "operator": "Owner/Agent verifying under Linux tv3",
+      "records": 7,
+      "control_count": 5
+    },
+    "labadmin": {
+      "run_id": "run-776043e9ea494e8e97c1ac89a6bc9b3f",
+      "source_mode": "ssh",
+      "counts": {
+        "PASS": 50
+      },
+      "policy_sha256": "35e3317eb8588abd2c58bca7c8b10c51d341dd7b4ea84d62c1915a14edfdabc9",
+      "inventory_sha256": "b5c729c320be0ff403388a6ec5f0a92924d7791306a2619cd7827d79470b9bf2",
+      "results_sha256": "06bafac497bf6d51ab66ab1a02e4c6ce79c3a12b08205eeea308d09719a8bd53",
+      "out": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-labadmin-full-tv2-onboarding-20261214T134205Z",
+      "exit_code": 0,
+      "operator": "Owner/Agent verifying under Linux labadmin",
+      "records": 50,
+      "control_count": 20
+    }
+  },
+  "network_changed": false,
+  "lab_state": "READ_ONLY",
+  "all_audits_successful": true,
+  "before": {
+    "run_id": "run-a0950e4de6004734b6d46a93e89e45ed",
+    "counts": {
+      "PASS": 50
+    },
+    "source_mode": "ssh",
+    "results_sha256": "89db5896055defc5c92e4e4a9e089ee5ed70dc9242c91424f61e37931b7d776b",
+    "out": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-tv2-onboarding-before-20261214T133552Z",
+    "exit_code": 0
+  },
+  "ssh_validation": {
+    "controller_host_fingerprint": "SHA256:oZATtyot6U7ixkbTegybG4ZyKZahQspeWp7YU5Cud68",
+    "laptop_authorized_key_fingerprint": "SHA256:zXjpqsc14kkneO+Ccwr4gDTH+qjPMLOIekCm1wPSXZs",
+    "controller_sshd": {
+      "usepam": "yes",
+      "permitrootlogin": "no",
+      "pubkeyauthentication": "yes",
+      "passwordauthentication": "no",
+      "kbdinteractiveauthentication": "no",
+      "authenticationmethods": "publickey"
+    },
+    "member_credential_mode": "0o600",
+    "laptop_private_key_tested": false
+  },
+  "unchanged_node_configuration_and_process": {
+    "cass-dev1": {
+      "configuration_sha256_unchanged": true,
+      "process_start_epoch_unchanged": true,
+      "service_active": true
+    },
+    "cass-dev2": {
+      "configuration_sha256_unchanged": true,
+      "process_start_epoch_unchanged": true,
+      "service_active": true
+    },
+    "cass-int3": {
+      "configuration_sha256_unchanged": true,
+      "process_start_epoch_unchanged": true,
+      "service_active": true
+    }
+  }
+}

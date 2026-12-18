@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "kind": "owner-approved-member-access-change",
+  "approved": true,
+  "approved_by": "Lê Anh Quân / TV4 — chủ repository",
+  "recorded_at_utc": "2026-12-13T16:19:26Z",
+  "owner_statement": "vì không ai biết và ipv4 có thể bị thay đổi, nên ta mở full ip luôn được không, còn quyền của tài thì cho phép nhé, cho phép đầy đủ quyền để thwujc hiện",
+  "approval_basis": "Explicit owner instruction in this conversation; separate approval for TV3 audit privilege and controller IPv4 source override",
+  "base_proposal_sha256": "834530c48eb68087dd81e79b366f1258329a54a69c053a3a93b63943ac02b67d",
+  "plan": "plans/onboarding-tv3-20261213/plan.json",
+  "plan_sha256": "4ec7cfd93fde3125e6e0532b53fceab36db3704483f2aa70783c8414d93ffa7b",
+  "policy": "policies/team-tv3-20261213.yml",
+  "policy_sha256": "8853da42c3daf0830f253c0467929a41e5f76fd21ee93c051deda906141a45d7",
+  "network_override": {
+    "rule": "AllowTeamSSH",
+    "source": "0.0.0.0/0",
+    "destination": "ctrl-dev / 192.168.57.10/32 / TCP 22 only",
+    "require_key_authentication": true,
+    "public_node_ssh": false,
+    "public_cassandra_ports": false
+  },
+  "privilege_scope": {
+    "linux_user": "tv3",
+    "node_python_sudo": [
+      "cass-dev1",
+      "cass-dev2",
+      "cass-int3"
+    ],
+    "effective_node_privilege": "root via arbitrary Python",
+    "cql_role": "tv3_audit",
+    "cql_superuser": true,
+    "controller_sudo": false,
+    "existing_owner_credentials_shared": false
+  },
+  "limits": [
+    "Record actual operations and verify under the tv3 identity",
+    "Do not alter pinned versions, TLS verification, frozen handover tag or main",
+    "Member root capability does not remove lab scheduling and change-record requirements",
+    "This is an owner approval record, not a cryptographic signature or generic cis_lab apply artifact"
+  ]
+}

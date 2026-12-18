@@ -1,0 +1,35 @@
+[
+  {
+    "vm": "cass-dev1",
+    "vm_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/virtualMachines/cass-dev1",
+    "location": "japanwest",
+    "source_disk_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/disks/b0-cass-dev1-20261213T101812Z-restorecheck",
+    "snapshot_name": "b1-cass-dev1-20261213T190720Z",
+    "snapshot_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b1-cass-dev1-20261213T190720Z",
+    "snapshot_state": "Succeeded",
+    "software_state": "HARDENED BEFORE PATCH REFRESH: Cassandra 4.0.19 / Temurin 8u472; new binaries staged only",
+    "restore_tested": false
+  },
+  {
+    "vm": "cass-dev2",
+    "vm_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/virtualMachines/cass-dev2",
+    "location": "japanwest",
+    "source_disk_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/disks/b0-cass-dev2-20261213T101812Z-restorecheck",
+    "snapshot_name": "b1-cass-dev2-20261213T190720Z",
+    "snapshot_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b1-cass-dev2-20261213T190720Z",
+    "snapshot_state": "Succeeded",
+    "software_state": "HARDENED BEFORE PATCH REFRESH: Cassandra 4.0.19 / Temurin 8u472; new binaries staged only",
+    "restore_tested": false
+  },
+  {
+    "vm": "cass-int3",
+    "vm_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/virtualMachines/cass-int3",
+    "location": "japanwest",
+    "source_disk_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/disks/b0-cass-int3-20261213T101812Z-restorecheck",
+    "snapshot_name": "b1-cass-int3-20261213T190720Z",
+    "snapshot_id": "/subscriptions/9ce9a865-0d46-434c-9e1e-d73451f7694c/resourceGroups/rg-cis-audit-20261213/providers/Microsoft.Compute/snapshots/b1-cass-int3-20261213T190720Z",
+    "snapshot_state": "Succeeded",
+    "software_state": "HARDENED BEFORE PATCH REFRESH: Cassandra 4.0.19 / Temurin 8u472; new binaries staged only",
+    "restore_tested": false
+  }
+]

@@ -1,0 +1,40 @@
+# PROPOSED platform fragment only. Not a live approved policy; do not audit with this as if approved.
+# Merge into a NEW copy of the current team policy only after genuine owner approval.
+platform:
+  baseline_versions:
+    java: '1.8.0_514'
+    cassandra: '4.0.21'
+  required_java_version: '1.8.0'
+  required_cassandra_major: '4.0'
+  minimum_python_version: '3.10.12'
+  python_security:
+    os: ubuntu
+    os_version: '22.04'
+    executable: /usr/bin/python3.10
+    packages:
+      python3.10: '3.10.12-1~22.04.19'
+      python3.10-minimal: '3.10.12-1~22.04.19'
+      libpython3.10-minimal: '3.10.12-1~22.04.19'
+      libpython3.10-stdlib: '3.10.12-1~22.04.19'
+  update_review:
+    '1.2':
+      baseline_version: '1.8.0_514'
+      source_url: https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available
+      reviewed_at: null
+      expires_at: null
+      approved_by: null
+      current: null
+    '1.3':
+      baseline_version: '3.10.12'
+      source_url: https://ubuntu.com/security/notices/USN-9531-1
+      reviewed_at: null
+      expires_at: null
+      approved_by: null
+      current: null
+    '1.4':
+      baseline_version: '4.0.21'
+      source_url: https://cassandra.apache.org/_/download.html
+      reviewed_at: null
+      expires_at: null
+      approved_by: null
+      current: null

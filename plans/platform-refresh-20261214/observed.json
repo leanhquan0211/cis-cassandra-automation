@@ -1,0 +1,28 @@
+{
+  "source": "Read-only SSH collection by owner agent, current conversation, 14 December 2026 local time",
+  "scope": ["cass-dev1", "cass-dev2", "cass-int3"],
+  "identical_observations_on_all_three_nodes": {
+    "java": "Temurin 1.8.0_472-b08",
+    "cassandra": "4.0.19 (independent full live audit run-cc77a9b1187646b8aa28c9463f0e96c2)",
+    "python_runtime": "3.10.12",
+    "installed_packages": {
+      "python3.10": "3.10.12-1~22.04.19",
+      "python3.10-minimal": "3.10.12-1~22.04.19",
+      "libpython3.10-minimal": "3.10.12-1~22.04.19",
+      "libpython3.10-stdlib": "3.10.12-1~22.04.19"
+    },
+    "apt_python_candidate": "3.10.12-1~22.04.19",
+    "apt_metadata_newest_epoch": 1797142799.0
+  },
+  "assessment": {
+    "python": "Matches the Ubuntu 22.04 package revision listed in USN-9531-1. Runtime-only version comparison misses distribution backports; collect package owner/revisions and obtain actual policy approval.",
+    "java": "Pinned release is older than the current official Temurin 8 release. Do not mark the old version current to turn REVIEW green.",
+    "cassandra": "Pinned 4.0.19 is older than the official current 4.0.21 patch release. A source-code status change alone is not an upgrade."
+  },
+  "official_sources": {
+    "python": "https://ubuntu.com/security/notices/USN-9531-1",
+    "java": "https://adoptium.net/en-GB/news/2026/11/eclipse-temurin-8u514-110331-170211-210131-25051-27011-available",
+    "cassandra": "https://cassandra.apache.org/_/download.html"
+  },
+  "not_claimed": ["Actual package upgrade", "Owner approval of proposed baseline", "50 PASS", "Absence of all possible vulnerabilities"]
+}

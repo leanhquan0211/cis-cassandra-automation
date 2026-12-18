@@ -1,0 +1,123 @@
+{
+  "kind": "repair",
+  "id": "587de7dd848a4474a647a6c71c6113cc",
+  "created_at": "2026-12-14T04:40:41.499150+00:00",
+  "expires_at": "2026-12-14T04:55:41.499163+00:00",
+  "actions": [
+    {
+      "target": "cass-dev1",
+      "control_id": "4.1",
+      "change": "Apply explicit ROOT level from approved policy to disk and runtime"
+    },
+    {
+      "target": "cass-dev1",
+      "control_id": "4.2",
+      "change": "Render audit_logging_options from approved policy; rolling restart if changed"
+    }
+  ],
+  "blocked": [],
+  "desired": {
+    "root_level": "INFO",
+    "audit": {
+      "enabled": true,
+      "logger": "BinAuditLogger",
+      "audit_logs_dir": "/var/log/cassandra/audit",
+      "roll_cycle": "HOURLY",
+      "block": true,
+      "max_queue_weight": 268435456,
+      "max_log_size": 536870912,
+      "included_categories": "AUTH,DCL,DDL",
+      "included_keyspaces": "",
+      "excluded_keyspaces": "system,system_schema,system_virtual_schema"
+    }
+  },
+  "policy_sha256": "faaeb17cd104165ef105c8b70c8ddb670ca25d0e4a25351f13249d87af1190e1",
+  "source_results": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-policy-drift-20261214T043936Z-fa937e/results.json",
+  "results_sha256": "a846755877c0056f4e073f4809ad82a9f4a7c97d2386d21e4bd6641f7b028fb3",
+  "expected": {
+    "cass-dev1": {
+      "host_id": "9c135c68-011d-4d51-b7ab-4a7b5905f27a",
+      "config_sha256": "d807ae574ecfa236886f68dcf7f073e160fcf23606f57af176de8a80dfe56ab1",
+      "logback_sha256": "982f4401bfbb4dbe569451f1a836427788f6497cff70c08ecf397caab4feaf70",
+      "runtime_levels": {
+        "ROOT": "OFF",
+        "org.apache.cassandra": "DEBUG"
+      },
+      "configured_root": "OFF",
+      "audit_enabled": false,
+      "pid": "66969",
+      "cassandra_version": "4.0.21"
+    },
+    "cass-dev2": {
+      "host_id": "355ec476-ae89-4b41-bc93-ca5967da48fb",
+      "config_sha256": "4d4c5063166fd38759004b0bbddb4b7da69a3398987571d5198e934b970f933c",
+      "logback_sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+      "runtime_levels": {
+        "ROOT": "INFO",
+        "org.apache.cassandra": "DEBUG"
+      },
+      "configured_root": "INFO",
+      "audit_enabled": true,
+      "pid": "3082",
+      "cassandra_version": "4.0.21"
+    },
+    "cass-int3": {
+      "host_id": "50c4fa73-3a39-43c3-9d00-6096150e9101",
+      "config_sha256": "1c8b0c61895412a05584b9c0db361c48685e3d622a8a5a8d9e637bb5edb51479",
+      "logback_sha256": "83830a3ece10fac8e0c1740a0dbc5b7611e9adeb7ce03863b04147b59b8d5826",
+      "runtime_levels": {
+        "ROOT": "INFO",
+        "org.apache.cassandra": "DEBUG"
+      },
+      "configured_root": "INFO",
+      "audit_enabled": true,
+      "pid": "3701",
+      "cassandra_version": "4.0.21"
+    }
+  },
+  "target": "cass-dev1",
+  "transaction": "e322d655a0164144b12e7a407c03e8c7",
+  "source_hashes": {
+    "/home/labadmin/projects/cis-cassandra-full/inventories/azure.yml": "b5c729c320be0ff403388a6ec5f0a92924d7791306a2619cd7827d79470b9bf2",
+    "/home/labadmin/.config/cis-lab/team-policy-tv1-tv3-20261214.yml": "faaeb17cd104165ef105c8b70c8ddb670ca25d0e4a25351f13249d87af1190e1",
+    "/home/labadmin/.config/cis-lab/hardening-20261213-live-v2/credentials.json": "944de0dcf353bf7702a4d0334ec2164d3e6697005a42c652b62c8934770c2ec2",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/pdf_report.py": "322dcd3f24368f412fe7de5f56ede9bdc4c0202d5ca15a4053ad740f231a4cac",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/__main__.py": "9fa139db318b44f39dbf04b3dbd6b72196a5c85a2e1ff2436c4bb9dc8f754b6d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/report_text.py": "4ab291add5a46a53f3265907488c9c44ec32c28a650d18d241d2ed6723780bac",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/policy.py": "1a5e9d85c09972100c4913206962210ba1a9974ffd3b14ab228d0041db46e174",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/__init__.py": "1b5c40a7e600ffc022b4c343ec8e84fc28ff0b6405b21b8b583687ed84395506",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/common.py": "2cf056224a0b6f24583f572d1f69d961758f42a30e7f1932dff69d8d969fb51a",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/collector.py": "50b80f00c59dfe0aebf57340e2a704eba85941d2242513d57fa0ef9f46f6cbf8",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/remote_probe.py": "1c1c35b49aa437bc6ee9ed6f1d0e871db169b4179ecd5a0eeafd354ea276d2d9",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/remediation.py": "b8b9e31e0c64023218c6be4a9d7012e1b0d8cd7e88af381baef14c44520ec8cd",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/plan.py": "9a0ba340c83fb6d8f05ef5a181d551a3d1b66073f17aed375d63f148c9c65331",
+    "/home/labadmin/projects/cis-cassandra-full/checks/auth/checker.py": "c8ef50b8cbab41b9fed9fd887d83cd98e5da331f5ffe62984b4e99896c502203",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/demo_node.py": "36031f2242dddc389d303112a691bfe2ea2ec50d0090233e740c22b9bab0e6d7",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/policy_node.py": "de004de86534f2f96321073da5535432538abaafe3c845301433bb9c1ed93ac3",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/checker.py": "d194fa22dac73dc79d305a598cd23f14618fc7fbe562b6a9897c6040c8b2a67d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/observability_tls/demo.py": "d5f00985219f3ab11be658929f9cd7fa4f82d8a23c3bdca95fa91e727c66ad06",
+    "/home/labadmin/projects/cis-cassandra-full/checks/platform/collector.py": "50195d6d0378fe2a595665024e636e2862bfa43f84db9af7779054845c7080f6",
+    "/home/labadmin/projects/cis-cassandra-full/checks/platform/checker.py": "02a8dc306772df32fa4d45601e5cef17c4b4c95634de3f7130473e53bd7f55a5",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_8_superusers.py": "90ff3d2712656fa3771007aa2f541889063efdf71637b63413817ea3076b209e",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_6_datacenter_authorization.py": "eae1d680def2af8cc796f0c3902e54959fcf2344536e573ae547bd2ab7966f6d",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_7_user_roles.py": "eb43ea883df440b60246e43d402112ed85f2ee36e1457307ba0ebb7973f07f68",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_3_privileges.py": "e6b77c7efbef706d4b129bc965f59acf5afe4671a67a5877df5bd539753b9e25",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/controls/cis_3_5_listen_addresses.py": "02ae2b4f657e7769373d11cdd9678032c76de9ff256dbc530f92d7f5839b67ed",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_midterm.py": "21eaa9c391dd5a458dde03dec3e4769abf2564758a548181eb7e577a7fbfb950",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_final.py": "4d678f5138e125d2cc5bf1aeebfa0cb61ffd28e7fbc55206fb67f571fd545405",
+    "/home/labadmin/projects/cis-cassandra-full/checks/access/tests/test_pdf_report.py": "2d4bd262b197e699e2f83ffbf1be6c1dab68ef5ac819ba9702d02113e32b9f37",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/contracts.py": "d5443b4fe64f3097e6063c2e55ee0876496e01c8eae0f145be97d60c317226b4",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/presentation.py": "3aae38ff24223ee0421c92e8c3b5f5977254e232eabc1ab077756e1a63010e5c",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/report.py": "c846a501e0ea09859f55cad6e3f72b3b42731dd9e84f22888207296639eb7d3c",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/__init__.py": "1495ea4b8f5d96321f7af01d53312761326a23ee77aa3880031102278d44da89",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/assessment.py": "a87262387a2a93c665049af881967ab4ff72db4a27e429797031fe18ceee6ca7",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/connection.py": "611c83f22cfefad83602ff8779e9d5f6cec048f0ea59038c35088c9eea601046",
+    "/home/labadmin/projects/cis-cassandra-full/cis_lab/cli.py": "3c8f3ef74622ef79b6a49843a0bf49ee0fc4bcbbfe414b5a888923c94b269735",
+    "/home/labadmin/projects/cis-cassandra-full/config/render.py": "4e5895b94dd829fe549d74f643490067422042629222bbf61ccc6813b9edf6fb",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/policy_demo.py": "023ccb47f6c45f31660a0c838fa86f70a8aad7cb4d0eac75d95543de630cdde8",
+    "/home/labadmin/projects/cis-cassandra-full/bootstrap/full_demo.sh": "fd6f8caa70f95fb37c9beb99408dca87cc1120feb9b59540b1897c482581436c"
+  },
+  "risk": "One lab node may restart; auth/TLS/roles/data are not changed",
+  "recovery": "Explicit recover/watchdog uses a private backup; normal apply derives desired state from policy"
+}

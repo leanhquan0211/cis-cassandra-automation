@@ -1,0 +1,15 @@
+control_id: '4.2'
+assessment: M
+source_pages:
+- 53
+- 54
+final_pass_requires: technical_status=PASS and all required answers=true with an explicit
+  human confirmation
+questions:
+- id: enabled
+  question: Đã xem bằng chứng audit_logging_options.enabled=true?
+  required: true
+- id: context
+  question: Đã xác nhận cấu hình auditing phù hợp trạng thái được yêu cầu trong môi
+    trường?
+  required: true

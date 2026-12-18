@@ -24,7 +24,7 @@
     argv: [/opt/temurin8/bin/java, '-version']
   register: cluster_java_version
   changed_when: false
-  failed_when: cluster_java_version.rc != 0 or '1.8.0_472' not in cluster_java_version.stderr or 'Temurin' not in cluster_java_version.stderr
+  failed_when: cluster_java_version.rc != 0 or '1.8.0_514' not in cluster_java_version.stderr or 'Temurin' not in cluster_java_version.stderr
 
 - name: Verify pinned Cassandra without starting the service
   ansible.builtin.command:
@@ -33,7 +33,7 @@
     JAVA_HOME: /opt/temurin8
   register: cluster_cassandra_version
   changed_when: false
-  failed_when: cluster_cassandra_version.rc != 0 or cluster_cassandra_version.stdout | trim != '4.0.19'
+  failed_when: cluster_cassandra_version.rc != 0 or cluster_cassandra_version.stdout | trim != '4.0.21'
 
 - name: Refuse a running or missing Cassandra service
   ansible.builtin.assert:
@@ -50,8 +50,8 @@
       - /var/lib/cassandra/saved_caches
       - /var/lib/cassandra/hints
       - /var/lib/cassandra/cdc_raw
-      - /opt/apache-cassandra-4.0.19/data/hints
-      - /opt/apache-cassandra-4.0.19/data/cdc_raw
+      - /opt/apache-cassandra-4.0.21/data/hints
+      - /opt/apache-cassandra-4.0.21/data/cdc_raw
     file_type: any
     hidden: true
     recurse: false

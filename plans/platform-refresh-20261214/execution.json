@@ -1,0 +1,110 @@
+{
+  "plan_sha256": "e3bda1437e5974c56462ac8f47edfb402ca7d665cde89716f63f2a721309d571",
+  "approval_sha256": "676363a7e07f5d79a7ca41602c891ba98c83d3490bd31d58a7dbaa7de097d5c2",
+  "policy_path": "policies/refreshed-lab-20261214.yml",
+  "policy_sha256": "1e403840bb1886036d6f3d10cec6734566c83a87314881fee690911744e3fb34",
+  "operator": "Agent acting for owner-TV4",
+  "targets": [
+    "cass-dev1",
+    "cass-dev2",
+    "cass-int3"
+  ],
+  "installed_versions": {
+    "cassandra": "4.0.21",
+    "java": "Temurin 8u514-b01",
+    "python_runtime": "3.10.12",
+    "python_ubuntu_revision": "3.10.12-1~22.04.19"
+  },
+  "checkpoint": "B1-20261213T190720Z",
+  "checkpoint_restore_tested": false,
+  "final_full_run_id": "run-6827eeda14bd4d4090e166809bbe3624",
+  "final_full_output": "artifacts/run-full-final-refreshed-20261213T193452Z",
+  "final_full_counts": {
+    "PASS": 50,
+    "FAIL": 0,
+    "NEEDS_REVIEW": 0,
+    "ERROR": 0,
+    "NOT_IMPLEMENTED": 0,
+    "NOT_APPLICABLE": 0
+  },
+  "control_count": 20,
+  "record_count": 50,
+  "source_fingerprint": "0e27b6b77d4a7586512895665dbbbe8acd507ac0d7ce66a6b4e3c962048145df",
+  "git_head": "cabb250c2bcd304c701ffd291edea40173d706a3",
+  "working_tree_dirty": true,
+  "member_cycles": {
+    "TV1": {
+      "drift": {
+        "run_id": "run-9c9fe962414141189db4382e8ba03d65",
+        "counts": {
+          "PASS": 17,
+          "ERROR": 1,
+          "FAIL": 2,
+          "NEEDS_REVIEW": 1
+        },
+        "output": "artifacts/run-tv1-demo-drift-20261213T192910Z-ee31e2"
+      },
+      "restored": {
+        "run_id": "run-18640366e82a4fba8a0dd5b0cd75189e",
+        "counts": {
+          "PASS": 21
+        },
+        "output": "artifacts/run-tv1-demo-restored-20261213T192950Z-c40283"
+      }
+    },
+    "TV2": {
+      "drift": {
+        "run_id": "run-bae738803eac41b998a6553b9c6f4c0d",
+        "counts": {
+          "PASS": 5,
+          "FAIL": 1,
+          "NEEDS_REVIEW": 2,
+          "ERROR": 4
+        },
+        "output": "artifacts/run-tv2-demo-drift-20261213T193117Z-91717f"
+      },
+      "restored": {
+        "run_id": "run-e9797a6761c34e769bc556767f5b318d",
+        "counts": {
+          "PASS": 12
+        },
+        "output": "artifacts/run-tv2-demo-restored-20261213T193138Z-522f78"
+      }
+    },
+    "TV3": {
+      "drift": {
+        "run_id": "run-c092e67654df40478529e155bf1c085c",
+        "counts": {
+          "PASS": 3,
+          "ERROR": 1,
+          "FAIL": 2,
+          "NEEDS_REVIEW": 1
+        },
+        "output": "artifacts/run-tv3-demo-drift-20261213T193223Z-9ed4eb"
+      },
+      "restored": {
+        "run_id": "run-eb5c0928ce80445db110c22556c5b71a",
+        "counts": {
+          "PASS": 7
+        },
+        "output": "artifacts/run-tv3-demo-restored-20261213T193254Z-e07b52"
+      }
+    }
+  },
+  "offline_validation": {
+    "passed_tests": 304,
+    "passed_subtests": 52,
+    "ansible_syntax_checks": [
+      "site.yml",
+      "cluster-start.yml",
+      "cluster-verify.yml"
+    ]
+  },
+  "limitations": [
+    "B1 disk restore has not been tested",
+    "Watchdog expiry not tested live; faults restored actively",
+    "TV4 legacy session has not been prepared again after refresh",
+    "No commit, push, main merge or handover-tag change"
+  ],
+  "evidence": "docs/PLATFORM-REFRESH-2026-12-14.md"
+}

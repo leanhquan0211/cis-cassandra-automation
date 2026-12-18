@@ -24,15 +24,14 @@ htmlcov/
 *.truststore
 credentials/
 secrets/
+/key_pub/
 .env
+/plans/onboarding-tv3-20261213/plan.json
+/plans/onboarding-tv3-20261213/proposal.original.json
 
 # Assessment runs and runtime artifacts
-artifacts/run*
-artifacts/comparison*/
-artifacts/source-sync-*.tar.gz
-artifacts/*.json
-artifacts/*.html
-!artifacts/.gitkeep
+/artifacts/*
+!/artifacts/.gitkeep
 
 # Benchmark & Office documents
 *.pdf

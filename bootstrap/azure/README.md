@@ -34,4 +34,4 @@ không bảo đảm dung lượng thực tế cho đến khi Azure cấp máy th
 
 Lệnh validate và create cần **subscription ID, resource group mới và tệp tham
 số đã rà soát**. Không dùng template này để ghi đè hoặc dọn tài nguyên lab khác.
-Trạng thái lab đã tạo và các bước tiếp theo: [AZURE-LAB.md](../../docs/AZURE-LAB.md).
+Trạng thái lab đã tạo và các bước tiếp theo: [LAB.md](../../docs/LAB.md).

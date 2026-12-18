@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.0",
+  "kind": "owner-requested-member-live-audit-access",
+  "member": "Bùi Cao Minh Quân / TV1",
+  "authorization_statement": "hiện tại chỗ chưa key pub ban nãy đã có key của tv1, hãy thêm vào giống như tv3 cho tôi",
+  "controller": "ctrl-dev",
+  "controller_user": "tv1",
+  "controller_sudo": false,
+  "laptop_key_fingerprint": "SHA256:L+RLBWMIkflg0BQh7Orw0pE7ssl0wBxzgJhDW6fuXPA",
+  "node_targets": ["cass-dev1", "cass-dev2", "cass-int3"],
+  "actions": [
+    "Verify current source, cluster identity, role baseline and full read-only audit",
+    "Create tv1 controller account with supplied laptop public key and no controller sudo",
+    "Generate separate controller-to-node key under tv1; never distribute owner private key",
+    "Create tv1 on all three private nodes and grant only the same sudo-Python command used for TV3",
+    "Create unique LOGIN/SUPERUSER CQL role tv1_audit with generated private password",
+    "Create policy team-tv1-tv3-20261214.yml from the current reviewed 4.0.21/8u514 profile, adding only tv1_audit",
+    "Prepare TV1 checkout feature/platform, venv and private inventory/credentials/policy",
+    "Publish the additive policy to the existing TV3 private audit configuration only after checking no active audit; preserve backup and do not change TV3 checkout",
+    "Verify TV1-to-node SSH, sudo UID 0, named CQL TLS login, TV1 module audit, and an independent full owner audit"
+  ],
+  "privilege_impact": {
+    "node_sudo_rule": "tv1 ALL=(root) NOPASSWD: /opt/cis-lab/venv/bin/python",
+    "node_effective_privilege": "root via arbitrary Python; not a read-only sandbox",
+    "cql_role": "tv1_audit",
+    "cql_superuser": true,
+    "cql_datacenters": "all lab datacenters",
+    "controller_sudo": false
+  },
+  "network": {
+    "change_requested": false,
+    "reuse_existing_rule": "AllowTeamSSH, controller TCP 22 only",
+    "public_node_ssh": false,
+    "public_cassandra_ports": false
+  },
+  "limits": [
+    "No restart, fault injection, snapshot restore, version/TLS/DC/data changes or main/push",
+    "Do not overwrite existing member checkout or authorized_keys",
+    "No existing password rotation, no sharing owner/Tai credentials or private SSH keys",
+    "Keep old policies and historical results unchanged; new role makes frozen demo baselines stale and they require new sessions before fault injection",
+    "Do not claim the real TV1 laptop/private-key login was verified by owner-side tests"
+  ],
+  "recovery": [
+    "If revocation is needed, disable tv1_audit LOGIN and remove only the newly created TV1 sudoers/key grants after checking ownership",
+    "Keep member home, code and evidence; do not delete files or restore a single node",
+    "After both CQL role removal and cluster verification, select the previous policy; do not select a policy omitting an active role"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "owner-requested-tv4-staged-policy-demo",
+  "owner": "Lê Anh Quân / TV4",
+  "instruction": "giả lập 2 lỗi rồi fix từng lỗi chứ không fix hết, 1 cái manual 1 cái automate",
+  "scope": {
+    "checkout": "/home/labadmin/projects/cis-cassandra-tv4",
+    "audit": "TV4 only: 4.1, 4.2, 5.1, 5.2 across three nodes; 10 records",
+    "mutations": "Only cass-dev1: ROOT logging OFF and audit logging disabled, then repair 4.1 and 4.2 separately from approved team policy",
+    "restart": "Only cass-dev1 when audit YAML changes; verify all three nodes UN",
+    "validation_actor": "Agent acting on the owner's explicit request; each receipt must reference this instruction and exact plan hash, never claim the human typed a confirmation",
+    "recording_actor": "Owner reads plan and types APPLY plus displayed hash on the terminal"
+  },
+  "limits": [
+    "Keep CIS A/M labels and actual statuses; no rewriting results",
+    "No auth, TLS, role, credential, topology, version, snapshot or cloud-firewall changes",
+    "Keep backups/watchdog active between the two repairs; report emergency recovery if used",
+    "Leave the shared cluster healthy after validation; prepare a new independent recording session",
+    "No commit, push or merge main",
+    "Records an instruction, not a cryptographic signature"
+  ]
+}

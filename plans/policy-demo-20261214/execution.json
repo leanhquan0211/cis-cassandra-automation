@@ -1,0 +1,43 @@
+{
+  "drift_output": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-policy-drift-20261214T043936Z-fa937e",
+  "after_output": "/home/labadmin/projects/cis-cassandra-full/artifacts/run-full-policy-after-20261214T044137Z-1cc824",
+  "after_run_id": "run-468099a0e8f44eba9160dbcf1011423b",
+  "drift_counts": {
+    "PASS": 48,
+    "FAIL": 2
+  },
+  "after_counts": {
+    "PASS": 50
+  },
+  "policy_applied_from_desired_state": true,
+  "emergency_recovery_used": false,
+  "idempotent_repeat": {
+    "unchanged_files_and_runtime": true,
+    "unchanged_main_pid": true,
+    "restart": false
+  },
+  "actor": "Agent validating on behalf of owner; human terminal confirmation separately tested offline",
+  "snapshot_restore_performed": false,
+  "scope": "Full 20-control audit; remediation 4.1/4.2 on cass-dev1",
+  "final_recording_session": "full-policy-20261214-v2",
+  "final_baseline_run": "run-df4e9354dfaf4ac9ac03466d263e56ef",
+  "final_baseline_output": "artifacts/run-full-policy-baseline-20261214T044443Z-e403ad",
+  "final_offline_tests": {
+    "passed": 330,
+    "subtests": 52,
+    "policy_hardening_tests": 18
+  },
+  "v2_noop_all_node_file_mtime_hash_and_pid_unchanged": true,
+  "source_sha256": {
+    "bootstrap/policy_demo.py": "36bda379b85e32cc24158846b50569516d9ab53003cb23a9d505a8c69903ecb4",
+    "bootstrap/full_demo.sh": "17d89ffb8a6812ee2f4f2e11b7c37fd5d5edc2c0711ab4b3dbdd81b349bf0dbc",
+    "checks/observability_tls/policy_node.py": "de004de86534f2f96321073da5535432538abaafe3c845301433bb9c1ed93ac3"
+  },
+  "code_changes_after_initial_cycle": "Two client plan/desired-policy guards; root backend unchanged. New v2 baseline and no-op validation performed.",
+  "limits": [
+    "Automatic remediation supports 4.1/4.2 only in this demo",
+    "Generic cis_lab apply remains separate",
+    "Watchdog expiry and forced restart failures not tested live",
+    "No snapshot restore, main merge or push"
+  ]
+}

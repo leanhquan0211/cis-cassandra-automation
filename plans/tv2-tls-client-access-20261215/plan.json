@@ -1,0 +1,24 @@
+{
+  "purpose": "Allow Linux user tv2 to use existing client TLS material for CQL login on cass-dev1",
+  "target": "cass-dev1",
+  "target_private_ip": "192.168.56.11",
+  "user": "tv2",
+  "changes": [
+    {"path": "/etc/cassandra/tls", "named_access_acl": "user:tv2:r-x"},
+    {"path": "/etc/cassandra/tls/ca.crt", "named_access_acl": "user:tv2:r--"},
+    {"path": "/etc/cassandra/tls/probe.crt", "named_access_acl": "user:tv2:r--"},
+    {"path": "/etc/cassandra/tls/probe.key", "named_access_acl": "user:tv2:r--"}
+  ],
+  "constraints": [
+    "No write access to the TLS directory or files",
+    "No direct read access to the node private key or keystore",
+    "Preserve existing owners, groups, ACL entries and file contents",
+    "No new package installation, restart, Cassandra configuration change, CQL password or role mutation",
+    "Use existing libacl and keep original ACLs in a root-only rollback record"
+  ],
+  "verification": [
+    "Check effective Linux tv2 access without sudo",
+    "Verify CA and endpoint during a read-only CQL login as tv2_audit after dropping Linux privileges to tv2",
+    "Compare TLS file contents and Cassandra process start before and after"
+  ]
+}

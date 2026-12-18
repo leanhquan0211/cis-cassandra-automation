@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Private remediation environment inputs",
+  "type": "object",
+  "required": [
+    "schema_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "controls": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "1.1",
+          "1.2",
+          "1.3",
+          "1.4",
+          "1.5",
+          "1.6",
+          "3.4",
+          "2.1",
+          "2.2",
+          "3.1",
+          "3.2",
+          "3.3",
+          "3.5",
+          "3.6",
+          "3.7",
+          "3.8",
+          "4.1",
+          "4.2",
+          "5.1",
+          "5.2"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "controls": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "1.1",
+                "1.2",
+                "1.3",
+                "1.4",
+                "1.5",
+                "1.6",
+                "3.4",
+                "2.1",
+                "2.2",
+                "3.1",
+                "3.2",
+                "3.3",
+                "3.5",
+                "3.6",
+                "3.7",
+                "3.8",
+                "4.1",
+                "4.2",
+                "5.1",
+                "5.2"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "controls"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

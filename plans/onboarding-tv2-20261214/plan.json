@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "kind": "owner-requested-member-live-audit-access",
+  "member": "Đoàn Thanh Đệ / TV2",
+  "authorization_statement": "đã có file pub mới của tv2, hãy cấp quyền tương tự tv1 và tv3",
+  "controller": "ctrl-dev",
+  "controller_user": "tv2",
+  "controller_sudo": false,
+  "laptop_key_fingerprint": "SHA256:zXjpqsc14kkneO+Ccwr4gDTH+qjPMLOIekCm1wPSXZs",
+  "node_targets": [
+    "cass-dev1",
+    "cass-dev2",
+    "cass-int3"
+  ],
+  "actions": [
+    "Run independent full read-only BEFORE audit and check current identities, roles, configuration, and no active changes/audits",
+    "Create TV2 controller and node accounts with separate laptop and controller-to-node keys; do not overwrite existing accounts/keys",
+    "Grant node sudo only for /opt/cis-lab/venv/bin/python and /usr/bin/python3 (same root capability as TV1), no controller sudo",
+    "Create unique CQL LOGIN/SUPERUSER role tv2_audit and store generated password privately without exposing it",
+    "Create additive policy adding exactly tv2_audit; retain existing platform thresholds, update review evidence, role grants and TLS requirements",
+    "Prepare a separate checkout on feature/auth from the current integrated owner checkout plus recorded working-tree overlay, own venv and private inventory/credentials",
+    "Back up and atomically publish the new personal policies for TV1/TV3 only while no audits are running; preserve their checkouts and credentials",
+    "Retire frozen owner demo sessions affected by role-baseline change; preserve historical receipts, require new prepare before future faults",
+    "Verify TV2 SSH/sudo and CA/hostname-verified named CQL login on all three nodes; run TV2 auth, existing TV1/TV3 module regressions and independent full AFTER audit"
+  ],
+  "privilege_impact": {
+    "node_sudo_rule": "tv2 ALL=(root) NOPASSWD: /opt/cis-lab/venv/bin/python, /usr/bin/python3",
+    "node_effective_privilege": "root via arbitrary Python; not a read-only sandbox",
+    "cql_role": "tv2_audit",
+    "cql_superuser": true,
+    "controller_sudo": false
+  },
+  "network": {
+    "change_requested": false,
+    "reuse_existing_rule": "AllowTeamSSH, controller TCP 22 only",
+    "public_node_ssh": false,
+    "public_cassandra_ports": false
+  },
+  "baseline_policy": "policies/team-tv1-tv3-20261214.yml",
+  "baseline_policy_sha256": "faaeb17cd104165ef105c8b70c8ddb670ca25d0e4a25351f13249d87af1190e1",
+  "limits": [
+    "No restart, fault injection, snapshot/restore, Cassandra configuration, data, software version, TLS or DC changes",
+    "Do not rotate existing passwords, share owner/member private keys, modify other member code, push/main/tag, or alter old results",
+    "Owner/Agent checks do not prove login from TV2 laptop because its private key stays with TV2"
+  ],
+  "recovery": [
+    "On failed validation keep new access staged and report exact phase; do not erase member data or perform automatic cluster restore",
+    "Revoke only new TV2 role/login and key/sudo grants if separately directed; keep the new policy while that role still exists",
+    "B0/B1 predate TV2, restoring them loses node account and role grants; re-onboarding needs coordinated authorization"
+  ]
+}

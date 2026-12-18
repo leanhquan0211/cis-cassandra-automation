@@ -16,17 +16,21 @@ và cách vận hành. Không chép lại quy định phân công vào README.
 
 Mỗi Agent chỉ được phép tạo, chỉnh sửa và xóa các file nằm trong **vùng sở hữu** của thành viên mà Agent đó đang hỗ trợ. **Tuyệt đối cấm Agent chỉnh sửa file thuộc quyền sở hữu của thành viên khác.**
 
-| Thành viên | Phụ trách chính | Thư mục & File Agent ĐƯỢC PHÉP chỉnh sửa | File CẤM Agent tự ý sửa |
-| :--- | :--- | :--- | :--- |
-| **TV1** *(Bùi Cao Minh Quân)* | Nền tảng Linux, Bootstrap, Runner chung, Config Renderer | • `bootstrap/`<br>• `ansible/roles/platform/`<br>• `checks/platform/`<br>• `config/render.py`<br>• `cis_lab/cli.py`<br>• `ansible/site.yml` | `checks/auth/`<br>`checks/access/`<br>`checks/observability_tls/`<br>`cis_lab/connection.py`<br>`cis_lab/report.py` |
-| **TV2** *(Đoàn Thanh Đệ)* | Xác thực (Auth), Phân quyền cơ bản, Helper CQL | • `ansible/roles/auth/`<br>• `checks/auth/`<br>• `cis_lab/connection.py` | `checks/platform/`<br>`checks/access/`<br>`checks/observability_tls/`<br>`config/render.py` |
-| **TV3** *(Đoàn Văn Tài)* | Chính sách (Policy), Rà soát quyền, Report & Schema | • `policies/`<br>• `schemas/`<br>• `checks/access/`<br>• `cis_lab/report.py` | `checks/platform/`<br>`checks/auth/`<br>`checks/observability_tls/`<br>`config/render.py` |
-| **TV4** *(Lê Anh Quân)* | Log, Audit Log, Mã hóa đường truyền TLS | • `ansible/roles/observability_tls/`<br>• `checks/observability_tls/` | `checks/platform/`<br>`checks/auth/`<br>`checks/access/`<br>`cis_lab/connection.py`<br>`cis_lab/report.py` |
+| Thành viên | Vùng mã tiêu chí và triển khai |
+| --- | --- |
+| TV1 — Bùi Cao Minh Quân | controls/cis_1_1 đến cis_1_6, controls/cis_3_4, bootstrap, ansible/roles/platform, config/render.py và runner được giao |
+| TV2 — Đoàn Thanh Đệ | controls/cis_2_1, cis_2_2, cis_3_1, cis_3_2 và ansible/roles/auth |
+| TV3 — Đoàn Văn Tài | controls/cis_3_3, cis_3_5 đến cis_3_8, policies, schemas, ansible/roles/access_policy và report/review được giao |
+| TV4 — Lê Anh Quân | controls/cis_4_1, cis_4_2, cis_5_1, cis_5_2 và ansible/roles/observability_tls |
+
+Ngoài vùng được giao phải phối hợp với owner/phụ trách liên quan. Code cũ đã
+được lưu dự phòng ngoài dự án, không tạo lại thư mục checker/demo v1 để sửa lỗi.
+Phạm vi sửa source không thay quyền SSH/sudo/CQL của bất kỳ thành viên nào.
 
 ### 1.1. Phần dùng chung và ngoại lệ tích hợp
 
 * TV1 phụ trách thêm các tệp điều phối `cis_lab/__main__.py`,
-  `cis_lab/contracts.py`, `cis_lab/assessment.py`; thay đổi contract phải phối hợp
+  `cis_lab/registry.py`, `cis_lab/runner.py`, `cis_lab/transport.py`; thay đổi contract phải phối hợp
   với TV3 và các module sử dụng nó. TV3 phụ trách role xuất dictionary tại
   `ansible/roles/access_policy/` cùng vùng policy/access hiện có.
 * `cis_lab/presentation.py` là phần hiển thị dùng chung của runner và báo cáo;
@@ -44,6 +48,34 @@ Mỗi Agent chỉ được phép tạo, chỉnh sửa và xóa các file nằm t
   thay đổi cho những phiên làm việc không có cùng phạm vi.
 * Việc thành viên tạm ngưng làm việc **không tự cấp quyền** sửa phần của họ.
   Quyền tích hợp nêu trên xuất phát từ chỉ định của chủ repository.
+
+### 1.2. Cấu trúc theo tiêu chí do owner yêu cầu
+
+Owner đã yêu cầu triển khai tái cấu trúc trên nhánh `refactor/cis-controls`.
+Quyền xuyên phần chỉ áp dụng cho đợt này và phải ghi worklog. Quyền sở hữu mới:
+
+* TV1: `controls/cis_1_1` đến `cis_1_6` và `controls/cis_3_4`.
+* TV2: `controls/cis_2_1`, `cis_2_2`, `cis_3_1`, `cis_3_2`.
+* TV3: `controls/cis_3_3`, `cis_3_5` đến `cis_3_8`.
+* TV4: `controls/cis_4_1`, `cis_4_2`, `cis_5_1`, `cis_5_2`.
+
+Mỗi thư mục có CIS.md, audit.py, remediation.py, fault.py, EXPLAIN.md.
+Mục M có review.yml. `cis_lab/` là framework dùng chung do owner điều phối,
+TV1 phụ trách runner/transport và TV3 phối hợp contract/review/report. Không
+tự sửa phần người khác khi chưa có phạm vi được chỉ định.
+
+Kết quả mới đánh giá theo đúng bản CIS v1.3.0, không dùng các điều kiện tăng
+cường của phiên bản trước để cho PASS/FAIL. Giữ xác minh SSH/TLS khi thu thập,
+điều kiện an toàn khi thực thi và toàn bộ quyền truy cập thành viên.
+Tài liệu kỹ thuật bắt đầu tại `docs/QUICKSTART.md` và `controls/README.md`.
+
+Owner tiếp tục yêu cầu dọn toàn bộ source/tài liệu cũ trên nhánh này, tách các
+biểu thức Python khó đọc, thêm comment mô tả ngay trên dòng khai báo mỗi hàm
+và giải thích từng tiêu chí. Không đặt mô tả hàm bên trong thân hàm.
+Đợt này được sửa xuyên phần trong source/tài liệu/test để bảo toàn hành vi và
+kiểm thử hồi quy, không tự thay quyền hoặc cấu hình VM. Hướng dẫn bắt đầu mới
+là `docs/QUICKSTART.md`. Tài liệu lịch sử đã lưu ngoài dự án, thông tin truy
+cập/checkpoint còn cần gom trong `docs/LAB.md`, giữ receipt/bằng chứng gốc.
 
 ---
 
@@ -72,11 +104,13 @@ cụm mới sau khi người vận hành xem cấu hình. Không dùng các play
 
 ## 3. Quy tắc tuân thủ Định dạng Kết quả (`schemas/results.json`)
 
-Mọi hàm kiểm tra (Checker) do Agent viết trong thư mục `checks/` **bắt buộc** phải trả về đối tượng `dict` tuân thủ đúng JSON Schema tại `schemas/results.json`:
+Trong cấu trúc mới, `controls/cis_*/audit.py` trả Outcome từ evaluate. Runner
+chuyển Outcome thành dict theo `schemas/results.json`. Không viết evaluator
+mới ở ngoài thư mục tiêu chí hoặc tạo lại bộ evaluator lịch sử đã bỏ.
 
 ```python
 {
-    "schema_version": "1.0",
+    "schema_version": "2.0",
     "run_id": "run-id-tu-cli",
     "timestamp_utc": "2026-11-06T12:00:00Z",
     "control_id": "4.1",                 # Định dạng chuẩn: ^[1-5]\.[1-8]$
@@ -84,7 +118,10 @@ Mọi hàm kiểm tra (Checker) do Agent viết trong thư mục `checks/` **b�
     "cis_status": "A",                   # A (Automated) | M (Manual)
     "scope": "node",                     # node | cluster
     "target": "cass-dev1",               # Hostname hoặc IP của target
-    "status": "PASS",                    # PASS | FAIL | NEEDS_REVIEW | ERROR | NOT_IMPLEMENTED | NOT_APPLICABLE
+    "status": "PASS",                    # PASS | FAIL | NEEDS_REVIEW | ERROR
+    "technical_status": "PASS",
+    "review_state": "not_required",       # M phải có review hợp lệ trước PASS cuối
+    "technical_reason": "Runtime logging is enabled",
     "actual": "Log level is INFO",       # Giá trị thực tế đã che mật khẩu/bí mật
     "expected": "Log level is not OFF",  # Giá trị mong đợi theo policy
     "evidence": "stdout snippet...",     # Log hoặc bằng chứng kiểm chứng
@@ -95,11 +132,17 @@ Mọi hàm kiểm tra (Checker) do Agent viết trong thư mục `checks/` **b�
 ```
 
 ### Quy tắc gán `status`:
+
 * **`PASS`**: Thỏa mãn 100% điều kiện kỹ thuật và chính sách.
 * **`FAIL`**: Không đạt chuẩn an toàn theo benchmark/policy.
 * **`NEEDS_REVIEW`**: Thu thập được dữ liệu nhưng thiếu chính sách đối chiếu (ví dụ: phát hiện role người dùng nhưng policy chưa có danh sách phê duyệt). **Tuyệt đối không tự biến NEEDS_REVIEW thành PASS.**
 * **`ERROR`**: Không kết nối được tới node, timeout, sai SSH key, lệnh bị crash. **Tuyệt đối không chuyển lỗi kết nối thành PASS hay FAIL.**
-* **`NOT_IMPLEMENTED`**: Tiêu chí chưa viết code collector/đánh giá (dùng cho các tiêu chí giai đoạn sau).
+* Chưa hỗ trợ audit/remediation/fault là thông tin capability, không phải trạng
+  thái đánh giá thứ năm. Không âm thầm bỏ tiêu chí thiếu code rồi báo full PASS.
+* Schema 1.0 và các trạng thái cũ chỉ dùng đọc kết quả lịch sử qua
+  `schemas/results-v1.json`. Không sửa dữ liệu lịch sử để hợp schema mới.
+* M có kết quả kỹ thuật PASS vẫn chờ checklist và xác nhận thực tế của người
+  rà soát. Không tạo review/approval giả hoặc nhân danh thành viên.
 
 ---
 
@@ -108,6 +151,7 @@ Mọi hàm kiểm tra (Checker) do Agent viết trong thư mục `checks/` **b�
 Mặc dù kế hoạch ban đầu đề cập VMware Workstation Pro, **dự án chính thức chấp thuận việc triển khai toàn bộ máy ảo trên Cloud (AWS, GCP, Azure, DigitalOcean, VPS)** do rào cản phần cứng laptop cá nhân không đủ RAM.
 
 Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
+
 1. **Dải mạng khuyến nghị (Private Subnet / VPC):** Cấu hình VPC có dải Private IP `192.168.56.0/24`:
    * `ctrl-dev` (Controller): `192.168.56.10`
    * `cass-dev1` (Cassandra Node 1): `192.168.56.11`
@@ -131,19 +175,37 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
      IP public `/32` được chủ repository xác nhận. Rule riêng `AllowTV1SSH`...
      chỉ tới TCP 22 của controller, không thay `AllowOwnerSSH`, không mở public
      SSH trên node. Chưa cấp truy cập thật khi chưa có public key và IP cụ thể.
+   * **Ngoại lệ mới do chủ repository duyệt trong phiên ngày 13/12/2026:**
+     vì IP thành viên thay đổi, được mở nguồn IPv4 `0.0.0.0/0` tới riêng TCP 22
+     của controller qua `AllowTeamSSH`, giữ xác thực public key, tắt password/
+     keyboard-interactive và root SSH. Rule này áp dụng cổng controller cho mọi
+     account hợp lệ, không riêng user tv3. Không thay AllowOwnerSSH, không mở
+     SSH public trên node hay 7000/9042 public. Xem receipt tại
+     `plans/onboarding-tv3-20261213/approval.json`; không suy rộng ngoại lệ.
 
 ---
 
 ## 5. Các điều CẤM TUYỆT ĐỐI (Strictly Prohibited)
 
 1. **CẤM Hardcode mật khẩu hoặc Commit Private Key:**
+
    * Không bao giờ đưa file `.key`, `.pem`, `.p12`, `.jks`, keystore password vào Git.
    * Mọi output evidence phải được che mật khẩu (masking, ví dụ `password=***`).
 2. **CẤM Tắt xác thực để "vượt test" (Bypass Verification):**
+
    * Trong module TLS (5.1, 5.2): Cấm bật chế độ bỏ qua xác minh SSL (`skip_verification = true`, `insecure = true`).
 3. **CẤM Thay đổi phiên bản phần mềm cốt lõi:**
+
    * Node Cassandra bắt buộc dùng **Cassandra 4.0.19** và **Java 8 (Temurin 8u472)**. Không tự ý nâng cấp lên Cassandra 5.x hoặc Java 11/17 vì sẽ gây sai lệch baseline CIS v1.3.0.
+   * **Ngoại lệ được owner duyệt ngày 14/12/2026 (giờ Việt Nam):** trong đợt
+     `plans/platform-refresh-20261214/plan.json`, cho phép cập nhật đúng ba node
+     lab lên **Cassandra 4.0.21 / Temurin 8u514-b01**, vẫn Cassandra 4.0/Java 8,
+     checkpoint trước, kiểm chứng từng node và audit lại. Owner đồng thời duyệt
+     ngưỡng Python 3.10.12 với bằng chứng Ubuntu revision 3.10.12-1~22.04.19.
+     Receipt thật ở `plans/platform-refresh-20261214/approval.json`. B0/hồ sơ cũ
+     vẫn ghi bản cũ; không nâng ngoài phạm vi này hoặc tự coi đã đạt trước audit.
 4. **CẤM Tự động Apply mà không có Plan & Approval:**
+
    * Các thay đổi nhạy cảm (đổi pass, thu hồi superuser, bật TLS) bắt buộc phải qua chu trình: `audit` $\rightarrow$ sinh `plan.json` $\rightarrow$ xác nhận `approval.json` $\rightarrow$ `apply`.
    * Ngoại lệ riêng trong phiên tích hợp ngày 13/12/2026: chủ repository/TV4
      yêu cầu chạy đến AFTER trước khi push và cho phép bỏ bước phê duyệt riêng
@@ -152,6 +214,7 @@ Mọi Agent cần tuân thủ cấu hình mạng Cloud như sau:
      nội dung policy/Manual, không cho phép bỏ xác minh TLS, nâng phiên bản,
      sửa main hoặc tự cấp quyền cho các lượt sau. Không tạo approval giả.
 5. **CẤM Commit trực tiếp lên nhánh `main`:**
+
    * Agent luôn làm việc trên nhánh tính năng của thành viên:
      * TV1: `feature/platform`
      * TV2: `feature/auth`
@@ -171,12 +234,12 @@ người được sử dụng cùng controller và ba node trong phạm vi truy 
 Mỗi người phải đọc hiểu code phần mình, chạy kiểm thử và giải thích kết quả,
 điều kiện policy cùng giới hạn tự động hóa.
 
-| Thành viên | Module / mã tiêu chí | Nhiệm vụ ở giai đoạn tích hợp |
-| --- | --- | --- |
-| **TV1 — Bùi Cao Minh Quân** | `platform`: **1.1–1.6, 3.4** | Kiểm tra nền tảng cả ba node, phiên bản/JVM/Python và nguồn rà soát cập nhật, UID/GID, tài khoản dịch vụ, sudo/quyền OS, đồng bộ giờ. Giải thích runner, scope và renderer; hỗ trợ dựng lab và kết nối. |
-| **TV2 — Đoàn Thanh Đệ** | `auth`: **2.1, 2.2, 3.1, 3.2** | Kiểm tra auth trên cả ba endpoint, quản trị thay thế, superuser ngoài policy, mật khẩu mặc định và lỗi đăng nhập/mạng/TLS. Đọc hiểu dữ liệu CQL và cách phân loại lỗi; phối hợp trước thay đổi auth/password. |
-| **TV3 — Đoàn Văn Tài** | `access`: **3.3, 3.5, 3.6, 3.7, 3.8** | Chuẩn bị policy để người có thẩm quyền duyệt, kiểm tra quyền kế thừa, role/superuser và mạng; chuẩn bị thử hai DC của nhóm. Giải thích schema, báo cáo, bằng chứng Manual và luồng thu hồi quyền có chữ ký. |
-| **TV4 — Lê Anh Quân** | `observability_tls`: **4.1, 4.2, 5.1, 5.2** | Kiểm tra log/audit trên từng node, TLS liên node/client và xác minh chứng chỉ; giải thích điều kiện tăng cường so với PDF CIS. Là chủ repository điều phối nhánh tích hợp, lịch thay đổi và lượt audit full. |
+| Thành viên                         | Module / mã tiêu chí                             | Nhiệm vụ ở giai đoạn tích hợp                                                                                                                                                                                                            |
+| ------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TV1 — Bùi Cao Minh Quân** | `platform`: **1.1–1.6, 3.4**               | Kiểm tra nền tảng cả ba node, phiên bản/JVM/Python và nguồn rà soát cập nhật, UID/GID, tài khoản dịch vụ, sudo/quyền OS, đồng bộ giờ. Giải thích runner, scope và renderer; hỗ trợ dựng lab và kết nối.           |
+| **TV2 — Đoàn Thanh Đệ**   | `auth`: **2.1, 2.2, 3.1, 3.2**              | Kiểm tra auth trên cả ba endpoint, quản trị thay thế, superuser ngoài policy, mật khẩu mặc định và lỗi đăng nhập/mạng/TLS. Đọc hiểu dữ liệu CQL và cách phân loại lỗi; phối hợp trước thay đổi auth/password. |
+| **TV3 — Đoàn Văn Tài**    | `access`: **3.3, 3.5, 3.6, 3.7, 3.8**       | Chuẩn bị policy để người có thẩm quyền duyệt, kiểm tra quyền kế thừa, role/superuser và mạng; chuẩn bị thử hai DC của nhóm. Giải thích schema, báo cáo, bằng chứng Manual và luồng thu hồi quyền có chữ ký.   |
+| **TV4 — Lê Anh Quân**       | `observability_tls`: **4.1, 4.2, 5.1, 5.2** | Kiểm tra log/audit trên từng node, TLS liên node/client và xác minh chứng chỉ; giải thích điều kiện tăng cường so với PDF CIS. Là chủ repository điều phối nhánh tích hợp, lịch thay đổi và lượt audit full.     |
 
 Không có quy định “một thành viên chỉ chạy checker trên một VM”. Kiểm tra cấp
 node phải chạy trên đủ máy thuộc phạm vi nghiệm thu; kiểm tra cấp cụm cần đủ dữ
@@ -198,20 +261,23 @@ có rubric chính thức và bằng chứng tương ứng.
 
 ## 7. Điều phối bốn VM cloud dùng chung
 
-Hạ tầng tích hợp đã tạo trên Azure ngày 13/12/2026, xem `docs/AZURE-LAB.md`.
+Hạ tầng tích hợp đã tạo trên Azure ngày 13/12/2026, xem `docs/LAB.md`.
 Các quy tắc dùng chung vẫn áp dụng; không tự sửa/dừng các lab khác trong cùng
 subscription. Nhóm riêng là `rg-cis-audit-20261213`. Controller dùng dải private
 192.168.57.0/24, ba node Cassandra dùng 192.168.56.0/24, nối VNet peering do quota
 không đủ bốn VM trong một vùng. Đã thử hardening và full AFTER theo ngoại lệ
-chủ repository cấp trong phiên này; xem `docs/LIVE-VALIDATION-2026-12-13.md`.
+chủ repository cấp trong phiên này; xem `docs/LAB.md`.
 
 B0 `B0-20261213T101812Z` đã được tạo và kiểm chứng khôi phục cả ba node ngày
-13/12/2026; xem `docs/CHECKPOINT-B0-2026-12-13.md`. Disk gốc vẫn giữ lại; node
-hiện chạy trên disk được tạo từ snapshot B0 và đã hardening. Chưa có B1;
-chủ repository sau đó đã duyệt policy và tiêu chí, lưu receipt riêng. Lượt full
-sau duyệt có 41 PASS, 9 NEEDS_REVIEW; ba mã 1.2/1.3/1.4 còn thiếu căn cứ cập nhật
-hoặc ngưỡng Python, không được tự ép PASS. Ngoại lệ lượt thử không cấp quyền thay đổi
-VM cho thành viên hoặc cho các lượt sau.
+13/12/2026; xem `docs/LAB.md`. Disk gốc vẫn giữ lại; node
+hiện chạy trên disk được tạo từ snapshot B0 và đã hardening. Lượt ngày 13/12
+sau owner duyệt có 41 PASS, 9 NEEDS_REVIEW vì 1.2/1.3/1.4 còn thiếu căn cứ.
+Ngày 14/12 owner đã duyệt refresh bản vá: ba node chạy 4.0.21/8u514, policy có
+căn cứ Python distro và full AFTER mới đạt 50 PASS. B1-20261213T190720Z đã tạo
+trước refresh, đủ ba snapshot Succeeded nhưng chưa thử restore; B0 và disk cũ
+giữ nguyên. Xem `docs/LAB.md` và hồ sơ B1.
+Không sửa kết quả cũ hoặc tự ép PASS. Các lượt owner đã duyệt không tự cấp
+quyền thay đổi VM cho thành viên hoặc các lượt sau ngoài phạm vi đã ghi.
 
 * Một tài khoản AWS sở hữu tài nguyên không có nghĩa dùng chung root AWS, MFA,
   access key hay private key SSH. Cấp danh tính/quyền phù hợp cho từng người.
@@ -235,7 +301,7 @@ VM cho thành viên hoặc cho các lượt sau.
 
 ### 7.1. Quy tắc bàn giao và giữ ổn định lab
 
-* Tài liệu bắt đầu của thành viên là `docs/TEAM-HANDOVER.md`. Phạm vi bắt buộc
+* Tài liệu bắt đầu của thành viên là `docs/QUICKSTART.md`. Phạm vi bắt buộc
   vẫn theo mục 1, 6 và 8 của AGENTS.md; tài liệu bàn giao không tự cấp quyền
   sửa xuyên module hoặc thay đổi VM.
 * Chủ repository công bố commit tích hợp đã chốt cùng inventory/topology và
@@ -245,6 +311,24 @@ VM cho thành viên hoặc cho các lượt sau.
 * Mỗi người có Linux user, home, khóa laptop → controller, khóa controller →
   node và venv riêng. Không phát khóa quản trị owner hoặc sao chép khóa riêng
   cho nhau. Inventory cá nhân chỉ thay SSH identity, giữ topology theo bản chung.
+* Ngày 14/12/2026 owner yêu cầu cấp TV1 tương tự TV3; hồ sơ tại
+  `plans/onboarding-tv1-20261214/`. TV1 có account/khóa/venv riêng, không sudo
+  controller, sudo Python hệ thống và venv trên ba node (root hiệu lực),
+  CQL role `tv1_audit` LOGIN/SUPERUSER. Policy mới `team-tv1-tv3-20261214.yml`
+  giữ profile bản vá và bổ sung đúng role mới. Không dùng policy cũ thiếu role
+  để nghiệm thu. Các session demo owner đóng băng trước thay đổi role đã thu
+  hồi receipt fault cũ; phải prepare phiên mới trước fault/cycle. Quyền cấp
+  truy cập không tự cho phép đổi cấu hình/restart/fault/restore. Xem
+  `docs/LAB.md`; không sao chép key owner hoặc credential của nhau.
+* Ngày 14/12/2026 owner yêu cầu cấp TV2 tương tự TV1/TV3; hồ sơ tại
+  `plans/onboarding-tv2-20261214/`. TV2 có user/key/venv riêng, không sudo
+  controller, sudo Python hệ thống và venv trên ba node (root hiệu lực), CQL
+  `tv2_audit` LOGIN/SUPERUSER. Profile hiện hành cho lượt mới là
+  `team-tv1-tv2-tv3-20261214.yml`; policy cá nhân TV1/TV2/TV3 đã đồng bộ có
+  backup. Không dùng profile cũ thiếu role TV2 để nghiệm thu. Demo đóng băng
+  trước thay đổi role phải prepare phiên mới; xem `docs/LAB.md`.
+  Quyền truy cập không tự cấp quyền restart, đổi cấu hình, fault hoặc restore.
+
 * Collector hiện cần sudo không tương tác để chạy Python trên node. Quyền đó
   tương đương quyền root, chưa có sandbox chỉ cho đọc. Cấp quyền audit live là
   một quyết định cấp quyền cao của chủ lab; tài khoản trên controller mặc định
@@ -284,29 +368,51 @@ ra mong đợi. Agent đọc tài liệu kỹ thuật trước khi kết luận 
 * **Tích hợp:** chỉ thực hiện sửa xuyên phần khi chủ repository đã cấp phạm vi;
   chạy regression, review rồi mới đề xuất đưa vào main. Không tự tạo approval thật.
 
+### 8.1. Demo và backend khắc phục hiện hành
+
+Chỉ dùng demos/audit.py và demos/remediation.py theo docs/QUICKSTART.md.
+Hai file là entry point gọi framework và code trong controls, không chép thêm
+logic CIS vào demo. Audit đủ 20 mã không đồng nghĩa tự sửa đủ 20 mã.
+
+Owner đã yêu cầu hoàn thiện backend remediation cho 20 mã trên nhánh
+refactor/cis-controls, gồm các helper chung cho OS/phiên bản, CQL và TLS.
+Đọc docs/REMEDIATION.md. Đầu vào nhạy cảm ở ngoài Git, plan có blocked không
+được apply. CQL và TLS có giai đoạn phụ thuộc, không tự chạy thay đổi lên VM
+chỉ vì backend đã được viết. Giữ quyền Linux/SSH/sudo/CQL/TLS của thành viên.
+Owner tiếp tục yêu cầu bổ sung fault đúng 3.1/3.3, không thêm backend 3.7/3.8.
+Fault hiện có 3.1/3.3 dùng role thử NOLOGIN cấp cụm và 4.1/4.2 dùng logging/audit
+theo node. Nhóm CQL có approval ký, coordinator cố định, journal/watchdog và
+không chạy chung lượt với logging/audit. Không đổi kết quả để lấy PASS. A/M chỉ mô tả
+phương pháp đánh giá, không quyết định khả năng sửa tự động.
+
+Người vận hành xác nhận đúng plan hiện hành. Thao tác nhạy cảm giữ chu trình
+mục 5.4. Không dùng lại receipt/hash/approval phiên demo cũ cho source mới.
+Recovery/watchdog là phục hồi khẩn cấp, phải ghi rõ khi dùng. Giữ quyền thành
+viên, xác minh SSH/TLS và điều phối lượt thay đổi theo mục 5/7.
+
 Nhật ký theo ngày nằm trong `docs/WORKLOG-YYYY-MM-DD.md`. Mỗi đợt ghi công việc,
 phép kiểm thử, kết quả, phạm vi bằng chứng và việc còn lại. Không dùng nhật ký
 thay thế hồ sơ audit thật.
 
 Tài liệu đọc kèm:
 
-* [Ma trận yêu cầu và phép kiểm tra CIS](docs/CIS-CONTROLS.md).
-* [Luồng kiểm thử trên lab dùng chung](docs/SHARED-LAB.md).
-* [Chuẩn bị môi trường và lệnh audit](docs/INTEGRATION.md).
-* [Bàn giao, truy cập cá nhân và checkpoint](docs/TEAM-HANDOVER.md).
+* [Ma trận yêu cầu và phép kiểm tra CIS](docs/QUICKSTART.md).
+* [Luồng kiểm thử trên lab dùng chung](docs/QUICKSTART.md).
+* [Chuẩn bị môi trường và lệnh audit](docs/DEPLOYMENT.md).
+* [Bàn giao, truy cập cá nhân và checkpoint](docs/QUICKSTART.md).
 
 ## 9. Yêu cầu bắt buộc khi nhận bản bàn giao, demo và báo cáo
 
 Chủ repository yêu cầu các thành viên tự nghiệm thu phần được giao từ bản tích
-hợp; Agent của thành viên phải thực hiện theo trình tự dưới đây. Bản nguồn là
-`integration/full-audit`, mốc chốt là tag `handover/2026-12-13`; lấy full commit
-hash sau fetch và ghi vào hồ sơ, không tự di chuyển/ghi đè tag bàn giao.
+hợp; Agent của thành viên phải thực hiện theo trình tự dưới đây. Bản tái cấu trúc hiện ở
+refactor/cis-controls và chưa tự thay tag bàn giao cũ. Owner chốt/publish commit
+để thành viên nhận trên nhánh riêng, không tự di chuyển/ghi đè tag lịch sử.
 
 ### 9.1. Đọc và trình bày trước khi thao tác
 
 1. Xác định đang hỗ trợ TV nào, nhánh nào và phạm vi ở mục 1/6. Nếu chưa rõ thì
    hỏi đúng thông tin còn thiếu; không tự nhận quyền tích hợp của chủ repository.
-2. Đọc hết AGENTS, `docs/TEAM-HANDOVER.md`, README, ma trận CIS, trạng thái live
+2. Đọc hết AGENTS, `docs/QUICKSTART.md`, README, ma trận CIS, trạng thái live
    và các tài liệu/code/test liên quan trước khi chạy lệnh hoặc sửa file.
 3. Trình bày bằng tiếng Việt cho thành viên: mục tiêu đồ án; controller + ba
    node; AFTER/B0/B1 hiện có; mã tiêu chí và file được giao; luồng collector →
@@ -346,16 +452,16 @@ hash sau fetch và ghi vào hồ sơ, không tự di chuyển/ghi đè tag bàn 
   Có thể triển khai hardening tích hợp một lượt, từng người trình bày phần mình;
   không tự nhận có bốn apply độc lập hoặc chạy chồng trên cụm dùng chung.
 * Viết báo cáo cá nhân ở vùng sở hữu dưới đây, làm nguồn tổng hợp báo cáo chung;
-  đọc hướng dẫn cấu trúc trong TEAM-HANDOVER. Không tự sửa báo cáo chung/Word
+  đọc hướng dẫn cấu trúc trong QUICKSTART. Không tự sửa báo cáo chung/Word
   cuối hoặc thêm quy định phân công vào README. Video/evidence lớn để ngoài Git,
   gửi qua kênh nhóm và dẫn tên/link, run ID, đoạn video tương ứng trong báo cáo.
 
 | Thành viên | Vị trí báo cáo Markdown cá nhân được giao |
-| --- | --- |
-| TV1 | `bootstrap/handover/TV1.md` |
-| TV2 | `checks/auth/handover/TV2.md` |
-| TV3 | `checks/access/handover/TV3.md` |
-| TV4 | `checks/observability_tls/handover/TV4.md` |
+| ------------ | -------------------------------------------------- |
+| TV1          | `docs/reports/TV1.md`                      |
+| TV2          | `docs/reports/TV2.md`                    |
+| TV3          | `docs/reports/TV3.md`                  |
+| TV4          | `docs/reports/TV4.md`       |
 
 * Đầu ra gửi lại: nhánh + commit/PR, báo cáo, video, run/evidence được phép chia
   sẻ, lệnh/hash/phạm vi, nhận xét Manual/ngoại lệ và trạng thái lab đã trả lại.
@@ -364,4 +470,4 @@ hash sau fetch và ghi vào hồ sơ, không tự di chuyển/ghi đè tag bàn 
   Agent phải báo rõ phần hoàn tất, phần chờ quyền/đầu vào/lịch và việc còn lại.
 
 Phụ lục lệnh cấp truy cập/snapshot dành cho owner hoặc người được chỉ định nằm
-ở `docs/LAB-ADMIN.md`; đó không phải danh sách lệnh thành viên tự chạy khi nhận việc.
+ở `docs/LAB.md`; đó không phải danh sách lệnh thành viên tự chạy khi nhận việc.

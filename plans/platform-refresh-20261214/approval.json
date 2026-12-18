@@ -1,0 +1,14 @@
+{
+  "approved": true,
+  "approved_by": "Lê Anh Quân / TV4 — chủ repository và lab",
+  "approved_at": "2026-12-13T18:56:37Z",
+  "user_statement": "duêtj",
+  "context": "Direct response approving the immediately preceding concrete platform-refresh plan and proposed Java/Cassandra patch versions plus Python threshold/package revision.",
+  "plan_path": "plans/platform-refresh-20261214/plan.json",
+  "plan_sha256": "e3bda1437e5974c56462ac8f47edfb402ca7d665cde89716f63f2a721309d571",
+  "allowed_targets": ["cass-dev1", "cass-dev2", "cass-int3"],
+  "allowed_versions": {"java": "Temurin 8u514-b01", "cassandra": "4.0.21", "python": "3.10.12 with Ubuntu revision 3.10.12-1~22.04.19"},
+  "allowed_actions": ["coordinated current-state checkpoint", "verified official archive staging", "rolling patch refresh", "reviewed platform policy", "regression and live full audit", "prepare and validate separate member rehearsal sessions"],
+  "limits": ["No main merge or push", "No Java 11/17 or Cassandra 5", "No password/TLS/DC/data reset", "No result editing or TLS verification bypass"],
+  "recorded_by": "Agent recording actual owner authorization from this conversation; not a cryptographic signature"
+}
