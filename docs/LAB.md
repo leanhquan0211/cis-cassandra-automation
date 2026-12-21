@@ -58,6 +58,23 @@ Source mới trên nhánh refactor/cis-controls chưa tự được đồng bộ
 checkout thành viên. Owner phải chốt/publish và bàn giao đúng phiên bản.
 Không lấy một lượt trên code cũ so với code mới rồi kết luận do quyền cao/thấp.
 
+Bản thử owner có kế thừa Manual được chuẩn bị riêng tại
+`/home/labadmin/projects/cis-cassandra-refactor-20261219-review`, dùng venv
+liên kết của owner. Không có metadata Git và không đổi checkout thành viên.
+Đã kiểm thử 236 test/5 subtest trên Linux và audit live chỉ đọc: 34 PASS,
+16 NEEDS_REVIEW, đủ 16 ngữ cảnh Manual để so sánh. Không tạo xác nhận Manual
+live thay owner và chưa chạy fault/remediation bằng phiên source mới này.
+Kịch bản dùng phiên mới, không dùng plan/receipt cũ sau khi đổi source.
+
+Bản gộp xác nhận vào audit nằm riêng tại
+`/home/labadmin/projects/cis-cassandra-refactor-20261219-confirm`. Sau audit
+đầu của đúng source này, người vận hành điền YAML và chạy audit kế tiếp với
+--confirm-manual, không cần lệnh review riêng. Đã đạt 248 test/5 subtest Linux.
+Không ghi đè bản review trước hoặc sửa biểu mẫu đang điền của owner khi chuẩn
+bị source. Không tự chạy --confirm-manual trên dữ liệu live thay người rà soát.
+Lượt chỉ đọc artifacts/run-confirm-validation có 34 PASS/16 NEEDS_REVIEW,
+đủ 16 ngữ cảnh, không gửi xác nhận và giữ nguyên file nháp hiện tại của owner.
+
 ## SSH từ laptop
 
 Owner trên PowerShell dùng cấu hình đã lưu ngoài repo:

@@ -385,6 +385,24 @@ theo node. Nhóm CQL có approval ký, coordinator cố định, journal/watchdo
 không chạy chung lượt với logging/audit. Không đổi kết quả để lấy PASS. A/M chỉ mô tả
 phương pháp đánh giá, không quyết định khả năng sửa tự động.
 
+Owner yêu cầu sửa cơ chế Manual trong phiên 19/12: được kế thừa xác nhận đã
+được con người --confirm khi audit mới đạt kỹ thuật, cùng ngữ cảnh/source/
+policy/checklist/phạm vi và còn hiệu lực. Mặc định tối đa 24 giờ từ bằng chứng
+đã duyệt, không tự gia hạn. Ghi nguồn xác nhận gốc, không tạo người duyệt mới.
+Phát hiện thay đổi, FAIL/ERROR kỹ thuật thì hủy cache mục liên quan, khắc phục về
+giá trị cũ vẫn cần review mới. review-reset thu hồi cho lượt audit tiếp theo,
+không sửa hồ sơ lịch sử. Không giả review để kiểm thử live, fixture chỉ dùng
+offline. Đợt sửa này gồm framework, collector ngữ cảnh, tests và tài liệu,
+không tự cho phép fault/apply hoặc thay quyền trên VM.
+
+Owner tiếp tục yêu cầu gộp xác nhận vào audit: người vận hành lưu biểu mẫu
+rồi tự chạy audit --confirm-manual. Cờ này thay lời xác nhận của lệnh review
+riêng, không tự điền câu trả lời. Kiểm biểu mẫu trước khi làm mới, xác nhận
+đúng input/source, rồi thu lại bằng chứng và xét ngữ cảnh. Sai biểu mẫu phải
+giữ nguyên nháp. Tôn trọng cả quyết định PASS/FAIL của con người khi còn hợp
+lệ, không che FAIL/ERROR kỹ thuật mới. Agent không chạy cờ này để xác nhận
+thay owner trên VM thật. Review riêng vẫn là tùy chọn, không phải bước bắt buộc.
+
 Người vận hành xác nhận đúng plan hiện hành. Thao tác nhạy cảm giữ chu trình
 mục 5.4. Không dùng lại receipt/hash/approval phiên demo cũ cho source mới.
 Recovery/watchdog là phục hồi khẩn cấp, phải ghi rõ khi dùng. Giữ quyền thành

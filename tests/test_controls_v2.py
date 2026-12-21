@@ -213,7 +213,18 @@ def test_known_cis_findings_fail(cid, change, cases):
     assert CONTROLS[cid].implementation().evaluate(data[cid], policy).status == "FAIL"
 
 
-def fixture_run(tmp_path, cases, monkeypatch, *, control=None, mutate=None, limit=None):
+def fixture_run(
+    tmp_path,
+    cases,
+    monkeypatch,
+    *,
+    control=None,
+    mutate=None,
+    limit=None,
+    review_file=None,
+    confirm_manual=False,
+    valid_hours=24,
+):
     policy, data = cases
     policy_path = tmp_path / "policy.yml"
     policy_path.write_text(yaml.safe_dump(policy, allow_unicode=True), encoding="utf-8")
@@ -249,12 +260,14 @@ def fixture_run(tmp_path, cases, monkeypatch, *, control=None, mutate=None, limi
         "--color",
         "never",
         "--review-file",
-        str(tmp_path / "manual-review.yml"),
+        str(review_file or tmp_path / "manual-review.yml"),
     ]
     if control:
         command += ["--control", control]
     if limit:
         command += ["--limit", limit]
+    if confirm_manual:
+        command += ["--confirm-manual", "--valid-hours", str(valid_hours)]
     import subprocess
 
     monkeypatch.setattr(
@@ -284,9 +297,9 @@ def test_one_cluster_node_failure_and_other_observations_remain_visible(
     tmp_path, cases, monkeypatch
 ):
     def mutate(nodes):
-        nodes["cass-dev2"]["observations"]["5.1"]["data"][
-            "internode_encryption"
-        ] = "none"
+        nodes["cass-dev2"]["observations"]["5.1"]["data"]["internode_encryption"] = (
+            "none"
+        )
 
     code, out, rows = fixture_run(
         tmp_path, cases, monkeypatch, control="5.1", mutate=mutate

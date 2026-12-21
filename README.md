@@ -52,6 +52,10 @@ thay đổi nhãn A/M hay biến ngoại lệ tùy ý thành yêu cầu CIS.
 
 Bốn trạng thái kết quả mới là **PASS, FAIL, NEEDS_REVIEW, ERROR**. Tiêu chí M
 đạt kỹ thuật vẫn chờ người xác nhận theo checklist trước khi có PASS cuối.
+Xác nhận đã gửi, còn hiệu lực và không đổi ngữ cảnh được kế thừa khi audit
+mới vẫn đạt kỹ thuật. Cách duyệt/thu hồi ở [QUICKSTART](docs/QUICKSTART.md#88-audit-lại-có-giữ-pass-manual-không).
+Sau khi sửa và lưu biểu mẫu, dùng audit --confirm-manual để gửi nhận xét và
+thu thập lại trong một lệnh. Không cần chạy review-manual riêng.
 Kết quả lịch sử giữ nguyên. Source evaluator/demo v1 đã được dọn khỏi cây dự án.
 
 ## Chạy audit

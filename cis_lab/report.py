@@ -84,6 +84,7 @@ def generate_html_report(rows, path):
                     "expected": r["expected"],
                     "evidence": r["evidence"],
                     "review_state": r["review_state"],
+                    "manual_review": r.get("manual_review"),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -97,7 +98,7 @@ def generate_html_report(rows, path):
 <h1>Kết quả đánh giá CIS Cassandra</h1><p>CIS Apache Cassandra 4.0 Benchmark v1.3.0</p>{fixture_note}<p>{legend}</p><p>{escape(summary_text(summary))}</p>
 <p>Kết quả kỹ thuật và xác nhận Manual được trình bày riêng. Báo cáo chỉ phản ánh bằng chứng của lượt chạy.</p>
 <table><thead><tr><th>CIS</th><th>A/M</th><th>TV</th><th>Scope</th><th>Đối tượng</th><th>Kết luận</th><th>Kỹ thuật</th><th>Lý do</th></tr></thead>
-<tbody>{''.join(body)}</tbody></table>{details}</html>"""
+<tbody>{"".join(body)}</tbody></table>{details}</html>"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(document, encoding="utf-8")

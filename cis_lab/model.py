@@ -6,6 +6,10 @@ from typing import Any
 STATUSES = ("PASS", "FAIL", "NEEDS_REVIEW", "ERROR")
 
 
+class InputError(ValueError):
+    """An actionable, deliberately secret-free message for the CLI user."""
+
+
 @dataclass(frozen=True)
 class Outcome:
     status: str

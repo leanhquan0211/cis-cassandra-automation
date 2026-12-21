@@ -61,6 +61,13 @@ Lệnh review/finalize trong [hướng dẫn nhanh](../../docs/QUICKSTART.md#man
 ghi nhận xác nhận gắn đúng lượt chạy. Không tạo review giả, không sửa JSON gốc.
 FAIL kỹ thuật phải được xử lý và audit mới, ERROR cần sửa vấn đề thu thập.
 
+Xác nhận đã gửi qua audit --confirm-manual (hoặc review-manual riêng) có thể
+được kế thừa ở audit mới nếu kỹ
+thuật vẫn đạt, cùng máy/phạm vi, policy, source/checklist và ngữ cảnh đã thu
+thập không đổi. Mặc định tối đa 24 giờ từ bằng chứng gốc, không tự gia hạn.
+Thay đổi hoặc lỗi được audit phát hiện sẽ hủy xác nhận của mục liên quan.
+Xem [cách kế thừa và thu hồi Manual](../../docs/QUICKSTART.md#88-audit-lại-có-giữ-pass-manual-không).
+
 
 ## 6. Giới hạn và tạo lỗi
 

@@ -116,7 +116,7 @@ trong [DEPLOYMENT](DEPLOYMENT.md).
 | [cli.py](../cis_lab/cli.py)                               | Chuyển tới bộ xử lý lệnh                                                 |
 | [commands.py](../cis_lab/commands.py)                     | Đọc tham số, chọn lệnh audit/report/review/plan/apply                     |
 | [registry.py](../cis_lab/registry.py)                     | Danh mục 20 mã, module, owner, A/M và scope                                 |
-| [model.py](../cis_lab/model.py)                           | Outcome và bốn trạng thái                                                  |
+| [model.py](../cis_lab/model.py)                           | Outcome, bốn trạng thái và lỗi đầu vào có thông báo an toàn cho người dùng |
 | [inputs.py](../cis_lab/inputs.py)                         | Đọc inventory/credential, hash source/đầu vào, ghi JSON riêng tư        |
 | [runner.py](../cis_lab/runner.py)                         | Điều phối audit, gọi evaluator và tổng hợp node/cụm                    |
 | [transport.py](../cis_lab/transport.py)                   | Gửi source/yêu cầu qua SSH stdin, kiểm phản hồi và host key             |
@@ -147,7 +147,8 @@ trong [DEPLOYMENT](DEPLOYMENT.md).
 
 | File                                         | Chức năng                                                            |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
-| [review.py](../cis_lab/review.py)             | Làm mới một file xác nhận Manual, kiểm quyết định con người và tổng kết đúng run |
+| [review.py](../cis_lab/review.py)             | Cập nhật một biểu mẫu Manual, kiểm quyết định con người và tổng kết đúng run |
+| [review_reuse.py](../cis_lab/review_reuse.py) | Kế thừa xác nhận còn hiệu lực khi bằng chứng mới không đổi, hủy khi thay đổi/lỗi |
 | [validation.py](../cis_lab/validation.py)     | Kiểm schema kết quả/review/plan và đọc lịch sử                 |
 | [redaction.py](../cis_lab/redaction.py)       | Che secret trước khi lưu/hiển thị                                 |
 | [provenance.py](../cis_lab/provenance.py)     | Chứng thực cục bộ lượt live, không cho fixture giả thành live |
@@ -251,7 +252,7 @@ Sau SSH, các lệnh Bash bên dưới chạy trên controller, không chạy �
 Để owner thử bản code hiện tại, đã chuẩn bị một bản source riêng trên controller:
 
 ```bash
-cd /home/labadmin/projects/cis-cassandra-refactor-20261218-manual
+cd /home/labadmin/projects/cis-cassandra-refactor-20261219-confirm
 source .venv/bin/activate
 python -m demos.audit list
 ```
@@ -285,8 +286,10 @@ export CIS_MANUAL_REVIEW="$REVIEW"
 mkdir -p artifacts
 SESSION="$(mktemp -d "$PWD/artifacts/run-demo-XXXXXX")"
 BASE="$SESSION/baseline"
+PREFAULT="$SESSION/pre-fault"
 DRIFT="$SESSION/drift"
 AFTER="$SESSION/after"
+VERIFY="$SESSION/verify"
 TARGETS="cass-dev1"
 echo "Thư mục kết quả: $SESSION"
 ```
@@ -305,8 +308,10 @@ biến được dùng ở bước nào:
 | `mktemp -d .../run-demo-XXXXXX` | Tạo một thư mục mới có tên riêng. XXXXXX tự được thay bằng ký tự ngẫu nhiên, không cần sửa tay | Tránh ghi đè một phiên demo trước |
 | SESSION | Đường dẫn thư mục mới vừa tạo, chứa toàn bộ hồ sơ của một chu trình demo | Đặt nơi lưu baseline, drift, after và các plan/receipt |
 | BASE | Thư mục kết quả trước khi tạo lỗi | Audit đầu ghi vào đây, fault-plan đọc từ đây |
+| PREFAULT | Audit lại sát lúc tạo fault nếu BASE đã quá 15 phút | Giữ PASS Manual còn hiệu lực, làm đầu vào fault-plan mới |
 | DRIFT | Thư mục kết quả sau khi tạo lỗi | Audit lần hai ghi vào đây, plan sửa lỗi đọc từ đây |
 | AFTER | Thư mục kết quả sau khi đã khắc phục | Audit cuối ghi vào đây để kiểm tra lại |
+| VERIFY | Lượt audit chốt sau khi đã duyệt mục Manual còn lại | Kiểm chứng kế thừa và xem HTML mới |
 | TARGETS | Tên node sẽ bị tạo lỗi hoặc được sửa trong ví dụ | Truyền vào --targets của fault-plan/plan, không tự giới hạn lệnh audit --all |
 | `echo ...` | In đường dẫn SESSION để bạn biết kết quả nằm ở đâu | Không kiểm tra hoặc thay đổi node |
 
@@ -423,9 +428,11 @@ nên file xác nhận Manual được làm mới thành danh sách rỗng.
 
 --all không đi với --limit. Một lượt đủ 20 mã trên ba node tạo 50 bản ghi.
 Đầu ra nằm trên controller. Audit giữ bảng kết quả màu ngắn trên terminal,
-không in snapshot quyền, hash và ACL nội bộ. Mỗi audit hoàn tất làm mới đúng
-một file REVIEW, kể cả module không có M thì reviews sẽ rỗng. Vì vậy cần duyệt
-lượt đang xem trước khi chạy audit khác nếu muốn giữ nhận xét của lượt đó.
+không in snapshot quyền, hash và ACL nội bộ. Mỗi audit cập nhật đúng một file
+REVIEW. Mục đã được xác nhận hợp lệ có thể giữ PASS theo mục 8.8. Mục mới hoặc
+thay đổi thì chờ rà soát. Sau khi sửa và lưu YAML, thêm --confirm-manual vào
+lệnh audit tiếp theo để vừa xác nhận vừa thu thập lại. Audit không có cờ đó
+không coi câu trả lời mới gõ là đã duyệt và sẽ làm mới biểu mẫu.
 
 ```bash
 python -m demos.audit report --input "$BASE/results.json" --terminal
@@ -448,6 +455,32 @@ Mã thoát: 0 PASS, 1 có FAIL, 2 có ERROR/đầu vào lỗi, 3 còn NEEDS_REVI
 dùng set -e cho chu trình demo mà không xử lý các mã này. Chỉ tiếp tục tạo
 fault khi 4.1/4.2 đạt kỹ thuật trên phạm vi kiểm tra. M chờ review nhưng
 technical_status=PASS vẫn đủ điều kiện kỹ thuật để lập fault-plan.
+
+### 6.5. Mở HTML từ laptop qua SSH tunnel
+
+Ngay từ lúc SSH ở mục 6.1, có thể dùng lệnh này thay cho lệnh SSH thường:
+
+```powershell
+ssh -F "$env:USERPROFILE/.config/cis-lab-azure/20261213/ssh_config" -L 8765:127.0.0.1:8765 -o ExitOnForwardFailure=yes ctrl-dev
+```
+
+Giữ phiên SSH này. Trên controller, sau khi tạo SESSION, chạy web server riêng
+cho thư mục kết quả. Không cần mở cổng 8765 trên Azure:
+
+```bash
+python -m http.server 8765 --bind 127.0.0.1 --directory "$SESSION" >"$SESSION/http.log" 2>&1 &
+REPORT_PID=$!
+```
+
+Trên trình duyệt laptop mở http://127.0.0.1:8765/baseline/report.html sau audit
+BASE, hoặc http://127.0.0.1:8765/after/report.html sau audit AFTER. Nếu đã
+review thì dùng final-report.html trong thư mục kết quả lệnh review-manual
+vừa in ra. Với --out "$AFTER/reviewed", đường dẫn là
+http://127.0.0.1:8765/after/reviewed/final-report.html.
+Nếu audit thêm VERIFY="$SESSION/verify", xem http://127.0.0.1:8765/verify/report.html.
+
+Kết thúc quay, chạy kill "$REPORT_PID" trên controller rồi exit để đóng
+tunnel. Không dùng killall/pkill để tránh dừng server của người khác.
 
 ## 7. Tạo fault rồi remediation và audit lại
 
@@ -487,8 +520,6 @@ python -m demos.remediation fault-plan --input "$BASE" \
   --controls 4.1,4.2 --targets "$TARGETS" \
   --credentials-file "$CREDS" --become --ttl 900 \
   --out "$SESSION/fault-plan.json"
-
-python -m demos.remediation show-plan --plan "$SESSION/fault-plan.json"
 ```
 
 | Phần lệnh | Nghĩa là gì? |
@@ -500,7 +531,7 @@ python -m demos.remediation show-plan --plan "$SESSION/fault-plan.json"
 | `--credentials-file "$CREDS" --become` | Dùng thông tin đăng nhập và quyền đọc/kiểm trạng thái node đã cấp |
 | `--ttl 900` | Nếu fault còn hoạt động tới hạn, watchdog sẽ cố phục hồi khẩn cấp sau 900 giây, tức 15 phút. Không đặt này để kéo dài hạn của plan |
 | `--out "$SESSION/fault-plan.json"` | Lưu kế hoạch vào file fault-plan.json của SESSION |
-| `show-plan --plan ...` | Đọc lại file kế hoạch và in bảng ngắn, không thực hiện các thay đổi |
+| `show-plan --plan ...` | Chỉ dùng khi muốn xem lại sau đó. fault-plan đã tự in bảng, không cần chạy tiếp ngay |
 
 --input trong lệnh plan là một **thư mục audit**, khác --input của report là
 một **file kết quả JSON**. --out của fault-plan là **file kế hoạch**, còn
@@ -579,8 +610,6 @@ python -m demos.remediation plan --input "$DRIFT" \
   --controls 4.1,4.2 --targets "$TARGETS" \
   --credentials-file "$CREDS" --become \
   --out "$SESSION/repair-plan.json"
-
-python -m demos.remediation show-plan --plan "$SESSION/repair-plan.json"
 ```
 
 | Phần lệnh | Nghĩa là gì? |
@@ -632,14 +661,17 @@ python -m demos.audit --all \
 --out "$AFTER" là thư mục sau sửa. Bạn đối chiếu BASE trước lỗi, DRIFT đang
 có lỗi và AFTER sau sửa, không ghi đè ba lần vào cùng thư mục.
 
-4.1 phải trở lại PASS, 4.2 kỹ thuật PASS vẫn chờ review Manual cho lượt AFTER.
-Không lấy xác nhận của BASE áp vào AFTER. Nếu các điều kiện kỹ thuật khác vẫn
-đạt như lượt đã kiểm chứng trước, ví dụ tổng là 34 PASS/16 NEEDS_REVIEW và
-không FAIL/ERROR. Kết luận theo kết quả thật, không ép phải có đúng số đó.
+4.1 phải trở lại PASS. 4.2 trên node đã bị phát hiện lỗi cần review lại dù
+đã bật lại, vì xác nhận cũ của mục đó đã bị hủy khi audit DRIFT. Các mục Manual
+không đổi vẫn có thể kế thừa xác nhận còn hiệu lực. Nếu đã duyệt đủ baseline
+và chỉ tạo hai fault trên cass-dev1, AFTER thường có 49 PASS/1 NEEDS_REVIEW.
+Nếu chưa duyệt baseline thì có thể vẫn là 34 PASS/16 NEEDS_REVIEW. Kết luận
+theo dữ liệu thật, không ép số liệu.
 
-Muốn kết luận Manual của AFTER, làm theo mục 8: mở REVIEW, đọc dữ liệu mới,
-điền câu trả lời/lý do, lưu và chạy review-manual. Đừng lấy xác nhận BASE áp
-vào AFTER. Nếu chỉ muốn xuất PDF của kết quả gốc sau sửa, chạy:
+Muốn hoàn tất AFTER, mở REVIEW và kiểm tra mục còn NEEDS_REVIEW, thường là
+4.2/cass-dev1. Điền câu trả lời/lý do rồi chạy lượt VERIFY mới với
+--confirm-manual theo mục 8.6. Không sửa inherited_review của mục đã kế thừa.
+Nếu chỉ muốn xuất PDF kết quả gốc, chạy:
 
 ```bash
 python -m demos.audit report --input "$AFTER/results.json" --out "$AFTER/report.pdf"
@@ -677,14 +709,15 @@ remediation 3.3, status và recovery tại [REMEDIATION mục 10](REMEDIATION.md
 
 Không có backend fault 3.7/3.8, nhưng các mục này có thể cùng FAIL do chính role
 ngoài policy đã tạo. Remediation 3.3 dọn role thử sẽ giải quyết các phát hiện
-liên quan. Manual kỹ thuật đạt vẫn cần review của lượt audit mới.
+liên quan. Manual cần review mới khi chưa có xác nhận hợp lệ hoặc đã đổi ngữ cảnh.
 
 ## 8. Manual
 
 <a id="manual"></a>
 
 M là phương pháp đánh giá của CIS, không có nghĩa không thể tự sửa bằng code.
-Trong công cụ này, mục M kỹ thuật PASS vẫn NEEDS_REVIEW tới khi có xác nhận.
+Trong công cụ này, mục M kỹ thuật PASS cần xác nhận của con người. Xác nhận
+còn hiệu lực có thể được kế thừa nếu audit mới xác minh ngữ cảnh không đổi.
 Các mục M là 1.1, 1.6, 3.3, 3.5, 3.6, 3.7, 3.8 và 4.2. Một lượt full ba node
 có 16 bản ghi M, gồm cả scope node và cluster. Checklist gốc trong mỗi
 [thư mục tiêu chí](../controls/) được code đọc, không sửa checklist để duyệt.
@@ -699,12 +732,14 @@ Bạn làm theo thứ tự này:
 
 ```text
 Chạy audit → mở file xác nhận → đọc bằng chứng và câu hỏi
-          → điền câu trả lời và kết luận → lưu file → chạy review-manual
+          → điền câu trả lời và kết luận → lưu file → audit mới --confirm-manual
 ```
 
 **Không chỉ đổi NEEDS_REVIEW thành PASS. Phải trả lời các câu hỏi và ghi lý do.**
-Không chạy lại audit ngay sau khi điền, vì audit mới sẽ xóa phần xác nhận cũ
-trong file để chuẩn bị cho lượt mới.
+Sau khi điền, audit --confirm-manual kiểm và ghi nhận các quyết định đã lưu,
+rồi thu thập dữ liệu mới. Không cần chạy review-manual riêng. Cờ này là lời
+xác nhận của người chạy, không tự điền câu trả lời. Xác nhận được xét kế thừa
+theo mục 8.8. Lệnh audit không có cờ vẫn chỉ thu thập và xét các xác nhận cũ.
 
 ### 8.2. Bước 1: mở file xác nhận trên controller
 
@@ -724,6 +759,8 @@ bằng đúng đường dẫn ấy trước khi mở.
 
 Đây là **một file cố định**, mỗi lần audit hoàn tất sẽ cập nhật chính file này.
 Mỗi tài khoản thành viên có file riêng trong home của mình.
+File nội bộ manual-review.state.json bên cạnh do công cụ quản lý để giữ hạn
+và nguồn xác nhận. Bạn không sửa file nội bộ đó, vẫn chỉ điền một file YAML.
 
 ### 8.3. Bước 2: tìm đúng tiêu chí và đúng máy
 
@@ -757,6 +794,7 @@ Trong mục vừa tìm, đọc các phần này:
 | answers | Nơi điền câu trả lời cho từng câu hỏi |
 | decision | Kết luận của bạn: PASS, FAIL hoặc NEEDS_REVIEW |
 | reason | Lý do bạn đưa ra kết luận đó |
+| inherited_review | Nguồn xác nhận đã được kế thừa. Chỉ đọc, không sửa |
 
 Ví dụ 4.2: xem actual có `enabled: true` không, đọc bằng chứng được dẫn và
 hai câu hỏi trong checklist. Chỉ khi đã kiểm tra đủ và xác nhận phù hợp, mới
@@ -813,10 +851,46 @@ Bạn chỉ sửa **answers, decision, reason**. Giữ nguyên mọi thông tin 
 2. Nhấn Enter để xác nhận giữ nguyên tên file.
 3. Nhấn Ctrl+X để thoát về terminal.
 
-### 8.6. Bước 5: chạy lệnh đọc xác nhận và xem kết quả
+### 8.6. Bước 5: audit lại, đồng thời gửi xác nhận đã lưu
+
+Sau khi thoát nano, copy cả khối sau. NEXT là thư mục mới cho lượt audit:
 
 ```bash
-python -m demos.audit review-manual --file "$REVIEW" --confirm --color always
+NEXT="$(mktemp -d "$SESSION/after-manual-XXXXXX")"
+python -m demos.audit --all \
+  --inventory "$INV" --policy "$POLICY" \
+  --credentials-file "$CREDS" --become \
+  --review-file "$REVIEW" --confirm-manual --valid-hours 24 \
+  --out "$NEXT" --color always
+```
+
+| Phần lệnh | Nghĩa là gì? |
+| --- | --- |
+| --review-file "$REVIEW" | Đọc đúng file YAML đã lưu, trước khi cập nhật nó theo audit mới |
+| --confirm-manual | Bạn xác nhận các answers/decision/reason đã điền là nhận xét thật của mình |
+| --valid-hours 24 | Xác nhận mới có hiệu lực tối đa 24 giờ từ bằng chứng được duyệt, không tự gia hạn |
+| --all | Thu thập lại đủ 20 mã. Cũng có thể chọn --control hoặc --module |
+| --out "$NEXT" | Ghi audit mới vào thư mục riêng, không ghi đè kết quả cũ |
+
+Lệnh kiểm biểu mẫu trước. Sai câu trả lời, sửa trường chỉ đọc hoặc chọn nhầm
+source/inventory/policy thì dừng và giữ nguyên file để bạn sửa. Không có
+quyết định mới thì không tạo thêm một bộ review rỗng, chỉ tiếp tục audit.
+Sau khi xác nhận, SSH thu thập dữ liệu mới. Kỹ thuật FAIL/ERROR mới không
+thể bị PASS của bằng chứng cũ che đi. Quyết định FAIL của người rà soát cũng
+được giữ khi còn hiệu lực, kỹ thuật vẫn PASS và ngữ cảnh không đổi.
+
+Kết quả dùng để trình bày nằm ở "$NEXT/results.json" và "$NEXT/report.html".
+Hồ sơ xác nhận của bằng chứng trước được giữ riêng và đường dẫn được in ra,
+đồng thời ghi vào run.json của lượt mới. Không có nghĩa audit tự áp dụng cấu hình.
+
+Lần đầu dùng source mới, chạy audit không có --confirm-manual để tạo biểu mẫu
+của đúng phiên bản, rồi điền và dùng cờ ở lần tiếp theo. Sau nâng source,
+không dùng biểu mẫu/plan cũ để coi như đã rà soát code mới.
+
+**Tùy chọn: chỉ gửi xác nhận mà không thu thập lại.** Lệnh riêng vẫn hỗ trợ:
+
+```bash
+python -m demos.audit review-manual --file "$REVIEW" --confirm --valid-hours 24 --color always
 ```
 
 | Phần lệnh | Nghĩa là gì? |
@@ -826,6 +900,7 @@ python -m demos.audit review-manual --file "$REVIEW" --confirm --color always
 | `--file "$REVIEW"` | Đọc đúng file YAML bạn vừa sửa bằng nano |
 | `--confirm` | Bạn xác nhận các câu trả lời và nhận xét đã điền là thật. Không có nghĩa tự chọn PASS cho tất cả |
 | `--color always` | In trạng thái có màu để dễ nhìn |
+| `--valid-hours 24` | Xác nhận có hiệu lực tối đa 24 giờ tính từ lúc thu thập bằng chứng. Có thể chọn 1 đến 168 giờ |
 
 Lệnh không cần --inventory, --policy hoặc --credentials-file, vì nó đọc ngữ
 cảnh của lượt audit đã được ghi trong biểu mẫu, không kết nối lại tới node.
@@ -858,23 +933,52 @@ Audit gốc vẫn giữ nguyên, vì vậy xem đúng kết quả cuối vừa �
 | Đã xóa dòng, đổi mã/máy hoặc thay bằng chứng | Dừng duyệt, đối chiếu file gốc. Nếu không khôi phục đúng nội dung thì audit mới để tạo lại biểu mẫu |
 
 Nếu một mục điền sai, lệnh từ chối cả lần tổng hợp, chưa công bố các xác nhận
-khác trong lần chạy đó. Sửa mục sai, lưu file và chạy lại review-manual.
+khác trong lần chạy đó. Sửa mục sai, lưu file rồi chạy audit mới --confirm-manual
+hoặc lệnh review-manual riêng.
 Không sửa results.json hoặc checklist gốc để né lỗi. Agent không tự trả lời
 hoặc xác nhận thay người kiểm tra.
 
-### 8.8. Sau khi audit lại thì có phải điền lại không?
+### 8.8. Audit lại có giữ PASS Manual không?
 
-**Có.** Ví dụ bạn đã duyệt baseline, rồi tạo fault, sửa lỗi và audit AFTER:
+**Có, nếu đã xác nhận bằng audit --confirm-manual hoặc review-manual,
+còn hiệu lực và ngữ cảnh không đổi.**
+Audit vẫn SSH thu thập dữ liệu mới. Công cụ so sánh theo từng mã/target:
+đúng máy thật và phạm vi, inventory/policy, phiên bản source/checklist, dữ liệu
+liên quan đã thu thập. Không so sánh mã run, thời gian chạy hay độ lệch NTP
+dao động thông thường. Thứ tự hiển thị danh sách không làm mất xác nhận.
 
-- Vẫn chỉ dùng một file xác nhận tại đường dẫn cũ.
-- Audit AFTER thay nội dung file theo kết quả mới, đưa answers về null,
-  decision về NEEDS_REVIEW và xóa reason cũ.
-- Mở file, kiểm tra bằng chứng mới, điền lại và chạy review-manual.
+| Trường hợp mới | Trạng thái và việc cần làm |
+| --- | --- |
+| Kỹ thuật PASS, xác nhận còn hiệu lực và ngữ cảnh không đổi | PASS, lý do ghi kế thừa, giữ người/thời điểm duyệt gốc |
+| Chưa duyệt, hết hạn, mất hồ sơ gốc hoặc có thay đổi | NEEDS_REVIEW, đọc bằng chứng mới rồi xác nhận lại |
+| Kỹ thuật FAIL | FAIL, hủy xác nhận cũ của đúng mục đó |
+| Thu thập ERROR | ERROR, không dùng PASS cũ để che lỗi |
+| Đã phát hiện lỗi rồi cấu hình được khắc phục về giá trị cũ | Vẫn cần review mới cho mục bị lỗi, không hồi sinh xác nhận đã hủy |
 
-Vì vậy, đừng vừa điền xong lại chạy audit rồi mới review-manual. Phần vừa
-điền sẽ bị làm mới. Lượt audit không có mục M cũng cập nhật file với danh
-sách reviews rỗng. Không trộn cách duyệt từng mục cũ với cách dùng file chung
-cho cùng một lượt audit.
+Ví dụ đã duyệt đủ 16 mục rồi audit lại ngay thì có thể có 50 PASS. Tạo lỗi
+4.1/4.2 trên cass-dev1 và audit sẽ hủy xác nhận 4.2/cass-dev1. Sau khắc phục,
+chỉ mục đó cần duyệt lại nếu các mục khác vẫn đủ điều kiện kế thừa. Mục có
+inherited_review giữ câu trả lời cũ để bạn đọc, mục cần review mới có answers
+null. Muốn chủ động yêu cầu rà soát lại một mục đang kế thừa, đổi decision
+thành NEEDS_REVIEW rồi chạy audit mới --confirm-manual.
+
+Mặc định hiệu lực tối đa 24 giờ từ bằng chứng gốc, không tự gia hạn khi kế thừa.
+Đây là lựa chọn vận hành của công cụ, không phải thời hạn do CIS quy định.
+Ngữ cảnh chưa thu đủ thì không được kế thừa. Công cụ không theo dõi liên tục
+và không chứng minh được một thay đổi bên ngoài đã diễn ra rồi hoàn nguyên
+giữa hai lượt audit. Nhu cầu kinh doanh thay đổi ngoài dữ liệu quan sát cần
+người có trách nhiệm thu hồi xác nhận và rà soát lại.
+
+Muốn quay từ trạng thái chưa duyệt, chạy lệnh dưới **trước lượt audit mới**:
+
+```bash
+python -m demos.audit review-reset --file "$REVIEW"
+```
+
+Lệnh chỉ thu hồi cache cho lượt sau, không sửa báo cáo/evidence lịch sử, không
+thay đổi node. Cache và file YAML thuộc riêng người chạy, không chia sẻ xác
+nhận giữa các user. Cache live có kiểm toàn vẹn cục bộ, không thay chữ ký độc
+lập của người rà soát. Xác nhận fixture không dùng cho audit VM thật.
 
 Nếu muốn chỉ kiểm tra lại tám mã M, dùng lệnh dưới sau khi đã khai báo
 INV/POLICY/CREDS ở mục 6:

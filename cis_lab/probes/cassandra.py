@@ -207,6 +207,23 @@ def roles(request, config):
         return read_roles(session, request)
 
 
+# Đọc quyền datacenter hai lần để so sánh ngữ cảnh Manual 3.6, không cấp quyền.
+def datacenter_permissions(request, config):
+    with cql_session(request, config, request) as session:
+        snapshots = []
+        for _ in range(2):
+            rows = session.execute(
+                "SELECT role, dcs FROM system_auth.network_permissions", timeout=15
+            )
+            values = [
+                {"role": row["role"], "dcs": sorted(row["dcs"] or [])} for row in rows
+            ]
+            snapshots.append(sorted(values, key=lambda row: row["role"]))
+        if snapshots[0] != snapshots[1]:
+            raise RuntimeError("DC_PERMISSIONS_CHANGED_DURING_COLLECTION")
+        return snapshots[0]
+
+
 # Đối chiếu PID, môi trường và thời điểm nạp cấu hình Cassandra.
 def runtime_config(config_path):
     active = (

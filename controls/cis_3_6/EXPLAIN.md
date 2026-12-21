@@ -62,8 +62,22 @@ Lệnh review/finalize trong [hướng dẫn nhanh](../../docs/QUICKSTART.md#man
 ghi nhận xác nhận gắn đúng lượt chạy. Không tạo review giả, không sửa JSON gốc.
 FAIL kỹ thuật phải được xử lý và audit mới, ERROR cần sửa vấn đề thu thập.
 
+Xác nhận đã gửi qua audit --confirm-manual (hoặc review-manual riêng) có thể
+được kế thừa ở audit mới nếu kỹ
+thuật vẫn đạt, cùng máy/phạm vi, policy, source/checklist và ngữ cảnh đã thu
+thập không đổi. Mặc định tối đa 24 giờ từ bằng chứng gốc, không tự gia hạn.
+Thay đổi hoặc lỗi được audit phát hiện sẽ hủy xác nhận của mục liên quan.
+Xem [cách kế thừa và thu hồi Manual](../../docs/QUICKSTART.md#88-audit-lại-có-giữ-pass-manual-không).
+
 
 ## 6. Giới hạn và tạo lỗi
+
+Để kế thừa nhận xét về nhu cầu truy cập DC, collect bổ sung ảnh role/quyền
+và đọc SELECT role, dcs FROM system_auth.network_permissions hai lần. Hai ảnh
+phải giống nhau. Cấu trúc bảng đối chiếu với
+[mã Cassandra 4.0.21](https://github.com/apache/cassandra/blob/cassandra-4.0.21/src/java/org/apache/cassandra/auth/CassandraNetworkAuthorizer.java).
+Nếu không lấy đủ ngữ cảnh, không kế thừa PASS cũ. Phép evaluate CIS vẫn kiểm
+network_authorizer/authenticator như trước, không đổi sang yêu cầu có hai DC.
 
 Thử role vào DC1 được/đến DC2 bị từ chối là phép chứng minh bổ sung của lab, không phải điều kiện PASS tự thêm trong evaluator hiện tại. Mục M vẫn cần xác nhận người rà soát.
 

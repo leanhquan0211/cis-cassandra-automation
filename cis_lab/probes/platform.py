@@ -217,6 +217,7 @@ def clock_facts():
         and int(fields["Stratum"]) > 0,
         "offset_ms": float(offset[1]) * 1000,
         "source": "chrony",
+        "reference_id": fields.get("Reference ID"),
     }
 
 

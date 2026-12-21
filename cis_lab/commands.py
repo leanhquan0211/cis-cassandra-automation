@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 from cis_lab.registry import CONTROLS
+from cis_lab.model import InputError
 
 
 # Đọc tham số CLI rồi gọi đúng audit, report, review hoặc remediation.
@@ -54,7 +55,18 @@ def main(argv=None):
     audit.add_argument(
         "--review-file",
         default=default_review_file(),
-        help="Reusable private Manual YAML, reset after each completed audit",
+        help="Reusable private Manual YAML, refreshed with the new audit evidence",
+    )
+    audit.add_argument(
+        "--confirm-manual",
+        action="store_true",
+        help="Confirm saved Manual answers before collecting the next audit",
+    )
+    audit.add_argument(
+        "--valid-hours",
+        type=int,
+        default=24,
+        help="Validity of newly confirmed Manual decisions, 1..168 hours (default 24)",
     )
     preflight = subs.add_parser(
         "preflight", help="Read-only SSH and Cassandra service check, not a CIS verdict"
@@ -109,6 +121,16 @@ def main(argv=None):
     manual.add_argument("--confirm", action="store_true")
     manual.add_argument("--out", help="Optional new directory for the final report")
     manual.add_argument("--color", choices=["auto", "always", "never"], default="auto")
+    manual.add_argument(
+        "--valid-hours",
+        type=int,
+        default=24,
+        help="Reuse confirmed Manual decisions for 1..168 hours from the audit (default 24)",
+    )
+    reset = subs.add_parser(
+        "review-reset", help="Revoke saved Manual approvals for future audits"
+    )
+    reset.add_argument("--file", default=default_review_file())
     show_plan = subs.add_parser(
         "show-plan", help="Concise plan, without internal snapshots"
     )
@@ -236,11 +258,28 @@ def main(argv=None):
             from cis_lab.runner import exit_status
 
             result = submit_workspace(
-                args.file, confirm=args.confirm, output_dir=args.out
+                args.file,
+                confirm=args.confirm,
+                output_dir=args.out,
+                valid_hours=args.valid_hours,
             )
             rows = json.loads(result.read_text(encoding="utf-8"))
             print_terminal_report(rows, color=args.color, stored=True, out=str(result))
+            print(
+                "Xác nhận mới có hiệu lực tối đa",
+                args.valid_hours,
+                "giờ từ lúc thu thập. Kế thừa không tự gia hạn.",
+            )
             return exit_status(rows)
+        if args.command == "review-reset":
+            from cis_lab.review import validate_review_file
+            from cis_lab.review_reuse import reset
+
+            reset(validate_review_file(args.file))
+            print(
+                "Đã thu hồi xác nhận Manual lưu cho lần audit kế tiếp. Báo cáo cũ được giữ nguyên."
+            )
+            return 0
         if args.command == "show-plan":
             from cis_lab.validation import validate_document
             from cis_lab.presentation import print_plan_summary
@@ -349,6 +388,9 @@ def main(argv=None):
                 )
             )
             return 0
+    except InputError as error:
+        print("CIS-LAB: " + str(error), file=sys.stderr)
+        return 2
     except Exception as error:
         # Do not expose raw node, YAML, CQL or credential errors.
         print(

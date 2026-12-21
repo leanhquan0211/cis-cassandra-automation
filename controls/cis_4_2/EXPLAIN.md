@@ -63,8 +63,20 @@ Lệnh review/finalize trong [hướng dẫn nhanh](../../docs/QUICKSTART.md#man
 ghi nhận xác nhận gắn đúng lượt chạy. Không tạo review giả, không sửa JSON gốc.
 FAIL kỹ thuật phải được xử lý và audit mới, ERROR cần sửa vấn đề thu thập.
 
+Xác nhận đã gửi qua audit --confirm-manual (hoặc review-manual riêng) có thể
+được kế thừa ở audit mới nếu kỹ
+thuật vẫn đạt, cùng máy/phạm vi, policy, source/checklist và ngữ cảnh đã thu
+thập không đổi. Mặc định tối đa 24 giờ từ bằng chứng gốc, không tự gia hạn.
+Thay đổi hoặc lỗi được audit phát hiện sẽ hủy xác nhận của mục liên quan.
+Xem [cách kế thừa và thu hồi Manual](../../docs/QUICKSTART.md#88-audit-lại-có-giữ-pass-manual-không).
+
 
 ## 6. Giới hạn và tạo lỗi
+
+Collector còn lưu toàn bộ audit_logging_options vào audit_options để kiểm
+ngữ cảnh kế thừa. Đổi bộ lọc/logger/đường dẫn audit cũng làm mất xác nhận cũ,
+dù enabled vẫn true. Đây là điều kiện dùng lại nhận xét, không thêm điều kiện
+PASS/FAIL kỹ thuật ngoài phép Audit CIS.
 
 Technical PASS không thay xác nhận Manual. Người rà soát xem cờ đã bật trên đủ node và cấu hình phù hợp môi trường. Nếu muốn chứng minh có sự kiện audit thực tế, ghi đó là bằng chứng bổ sung, không giả đổi kết quả.
 

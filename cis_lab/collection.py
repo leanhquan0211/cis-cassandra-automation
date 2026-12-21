@@ -82,10 +82,11 @@ class NodeContext:
             }
             function = {
                 "roles": cassandra.roles,
+                "dc_permissions": cassandra.datacenter_permissions,
                 "default_password": cassandra.default_password,
                 "network": cassandra.network,
             }[kind]
-            if kind == "roles":
+            if kind in {"roles", "dc_permissions"}:
                 self.cache[kind] = function(request, self.config())
             else:
                 self.cache[kind] = function(request, self.config(), self.runtime())
@@ -98,7 +99,7 @@ class NodeContext:
         groups = []
         for gid in os.getgrouplist(account.pw_name, account.pw_gid):
             groups.append(grp.getgrgid(gid).gr_name)
-        status = Path(f'/proc/{service["pid"]}/status').read_text()
+        status = Path(f"/proc/{service['pid']}/status").read_text()
         caps = {}
         for key, value in re.findall(
             "^(CapEff|CapPrm|CapAmb):\\s*([0-9a-f]+)$", status, re.M

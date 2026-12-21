@@ -10,7 +10,15 @@ if __name__ == "__main__":
             arguments
             if arguments
             and arguments[0]
-            in {"report", "review", "review-manual", "finalize", "list", "explain"}
+            in {
+                "report",
+                "review",
+                "review-manual",
+                "review-reset",
+                "finalize",
+                "list",
+                "explain",
+            }
             else ["audit", *arguments]
         )
     )

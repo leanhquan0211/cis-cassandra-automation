@@ -4,6 +4,8 @@ Backend dành cho lab Ubuntu 22.04, Cassandra 4.0 và Java 8. Có backend không
 có nghĩa tự quyết định quyền, mật khẩu, chứng chỉ hoặc phiên bản. Các giá trị
 đó phải được cung cấp và nằm trong kế hoạch được người vận hành duyệt.
 Nhãn A/M của CIS giữ nguyên, không quyết định việc sửa tay hay tự động.
+Lệnh plan/fault-plan đã tự in bảng tóm tắt một lần. show-plan chỉ để xem lại
+khi cần, không phải một bước phải chạy tiếp ngay sau khi lập kế hoạch.
 
 ## 1. Backend thực hiện gì
 
@@ -381,7 +383,6 @@ python -m demos.remediation fault-plan --input "$CQL_BASE" \
   --controls 3.1,3.3 --targets cass-dev1 \
   --credentials-file "$CREDS" --become --ttl 900 \
   --out "$CQL_SESSION/fault-plan.json"
-python -m demos.remediation show-plan --plan "$CQL_SESSION/fault-plan.json"
 ```
 
 | Biến/phần lệnh | Dùng để làm gì? |
@@ -453,7 +454,6 @@ python -m demos.remediation plan --input "$CQL_DRIFT" \
   --controls 3.3 --targets cass-dev1 \
   --credentials-file "$CREDS" --become \
   --out "$CQL_SESSION/repair-plan.json"
-python -m demos.remediation show-plan --plan "$CQL_SESSION/repair-plan.json"
 ```
 
 CQL_DRIFT là thư mục audit sau khi tạo role thử, để có bằng chứng sai lệch

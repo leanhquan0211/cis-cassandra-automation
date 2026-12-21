@@ -15,7 +15,7 @@ from cis_lab.inputs import (
     write_json,
     source_manifest,
 )
-from cis_lab.model import Outcome
+from cis_lab.model import Outcome, InputError
 from cis_lab.registry import select
 from cis_lab.transport import SSHTransport, source_bundle
 from cis_lab.redaction import redact
@@ -113,7 +113,9 @@ def audit(args):
     policy = load_mapping(args.policy)
     output = Path(args.out)
     if output.exists() and any(output.iterdir()):
-        raise ValueError("Use a new empty run directory")
+        raise InputError(
+            "Thư mục --out đã có dữ liệu. Dùng thư mục mới, không ghi đè lượt audit cũ."
+        )
     from cis_lab.review import default_review_file, validate_review_file
 
     review_file = validate_review_file(
@@ -130,6 +132,33 @@ def audit(args):
         hashes[str(Path(p).resolve())] = digest(p)
     source_hashes = source_manifest()
     fixture_path = getattr(args, "fixture", None)
+    confirmation = None
+    if getattr(args, "confirm_manual", False):
+        hours = getattr(args, "valid_hours", 24)
+        if type(hours) is not int or not 1 <= hours <= 168:
+            raise InputError("--valid-hours phải từ 1 đến 168 giờ.")
+        if review_file.exists():
+            from cis_lab.review import submit_workspace
+
+            confirmation = submit_workspace(
+                review_file,
+                confirm=True,
+                valid_hours=hours,
+                only_if_changed=True,
+                expected_context={
+                    "inventory_sha256": digest(args.inventory),
+                    "policy_sha256": digest(args.policy),
+                    "source_mode": "fixture" if fixture_path else "ssh",
+                    "source_hashes": source_hashes,
+                },
+            )
+        if confirmation:
+            print(
+                "Đã xác nhận Manual đã lưu. Đang thu thập lại để đối chiếu ngữ cảnh mới."
+            )
+            print("Hồ sơ xác nhận:", confirmation)
+        else:
+            print("Không có quyết định Manual mới cần gửi. Tiếp tục audit.")
     observations = {}
     metadata = {}
     started = time.perf_counter()
@@ -255,17 +284,17 @@ def audit(args):
                     items.get(control.id, {"ok": False, "error": "MISSING_OBSERVATION"})
                 ),
             )
-    write_json(output / "results.json", rows)
     meta = {
         "schema_version": "2.0",
         "run_id": run_id,
         "timestamp_utc": stamp,
         "source_mode": "fixture" if fixture_path else "ssh",
+        "manual_confirmation": str(confirmation) if confirmation else None,
         "inventory": str(Path(args.inventory).resolve()),
         "policy_ref": str(Path(args.policy).resolve()),
         "inventory_sha256": digest(args.inventory),
         "policy_sha256": digest(args.policy),
-        "results_sha256": digest(output / "results.json"),
+        "results_sha256": "",
         "source_hashes": source_hashes,
         "source_bundle_sha256": hashlib.sha256(source_bundle()).hexdigest(),
         "controls": [c.id for c in controls],
@@ -283,6 +312,14 @@ def audit(args):
         key: policy.get("platform", {}).get(key, "cassandra")
         for key in ("dedicated_user", "dedicated_group")
     }
+    from cis_lab.review_reuse import inherit
+
+    meta["manual_fingerprints"] = inherit(rows, meta, observations, review_file)
+    rows = redact(rows)
+    meta["counts"] = dict(Counter(row["status"] for row in rows))
+    validate_results(rows)
+    write_json(output / "results.json", rows)
+    meta["results_sha256"] = digest(output / "results.json")
     write_json(output / "run.json", meta)
     if not fixture_path:
         from cis_lab.provenance import attest
@@ -341,7 +378,10 @@ def audit(args):
 
     prepare_workspace(output, review_file)
     print_terminal_report(rows, color=getattr(args, "color", "auto"), out=str(output))
-    print("File xác nhận Manual (đã làm mới):", review_file)
+    inherited = sum("manual_review" in row for row in rows)
+    print("File xác nhận Manual:", review_file)
+    if inherited:
+        print("Manual kế thừa xác nhận còn hiệu lực:", inherited)
     return exit_status(rows)
 
 

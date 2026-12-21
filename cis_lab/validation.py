@@ -87,6 +87,39 @@ def validate_results(rows, schema_path=None):
                     raise ValueError("Manual technical PASS must wait for review")
             elif state != "required" or technical == "PASS" or status != technical:
                 raise ValueError("Invalid Manual result/review state")
+            if "manual_review" in row:
+                inherited = row["manual_review"]
+                if (
+                    row["cis_status"] != "M"
+                    or technical != "PASS"
+                    or status not in {"PASS", "FAIL"}
+                    or state != ("approved" if status == "PASS" else "rejected")
+                    or inherited.get("kind") != "inherited"
+                    or inherited.get("decision", status) != status
+                    or not inherited.get("origin_run_id")
+                    or inherited.get("reviewer") != row.get("reviewer")
+                    or not inherited.get("answers")
+                    or not all(
+                        type(value) is bool for value in inherited["answers"].values()
+                    )
+                    or (status == "PASS" and not all(inherited["answers"].values()))
+                    or not inherited.get("fingerprint")
+                ):
+                    raise ValueError("Invalid inherited Manual review")
+                reviewed = datetime.fromisoformat(
+                    inherited["reviewed_at"].replace("Z", "+00:00")
+                )
+                expires = datetime.fromisoformat(
+                    inherited["valid_until"].replace("Z", "+00:00")
+                )
+                if (
+                    reviewed.tzinfo is None
+                    or expires.tzinfo is None
+                    or not reviewed <= stamp < expires
+                ):
+                    raise ValueError(
+                        "Inherited Manual review was not valid at collection"
+                    )
     if len(run_ids) > 1:
         raise ValueError("One run per result set")
     return copy.deepcopy(rows)
